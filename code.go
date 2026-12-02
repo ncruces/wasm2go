@@ -1117,7 +1117,7 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 				return err
 			}
 			// Push to materialize the reference.
-			fn.push(t.functions[index].call)
+			fn.push(convert(t.functions[index].call, "any"))
 
 		case 0xfb: // GC
 			code, err := readLEB128(t.in)

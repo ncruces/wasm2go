@@ -11,6 +11,7 @@ import (
 	name_collision_test "github.com/ncruces/wasm2go/testdata/regression/name_collision"
 	oob_trap_test "github.com/ncruces/wasm2go/testdata/regression/oob_trap"
 	provided_helper_test "github.com/ncruces/wasm2go/testdata/regression/provided_helper"
+	ref_func_test "github.com/ncruces/wasm2go/testdata/regression/ref_func"
 	select_test "github.com/ncruces/wasm2go/testdata/regression/select_effect"
 	shared_export_test "github.com/ncruces/wasm2go/testdata/regression/shared_export"
 	store_grow_test "github.com/ncruces/wasm2go/testdata/regression/store_grow"
@@ -188,5 +189,19 @@ func Test_regression_name_collision(t *testing.T) {
 
 	if got := m.Xtest(); got != 118 {
 		t.Errorf("test() = %d, want 118", got)
+	}
+}
+
+func Test_regression_ref_func(t *testing.T) {
+	m := ref_func_test.New()
+
+	if got := m.Xselect_null(1); got != 1 {
+		t.Errorf("select_null(1) = %d, want 1", got)
+	}
+	if got := m.Xselect_null(0); got != 0 {
+		t.Errorf("select_null(0) = %d, want 0", got)
+	}
+	if got := m.Xloop_sigs(1); got != 0 {
+		t.Errorf("loop_sigs(1) = %d, want 0", got)
 	}
 }
