@@ -362,10 +362,15 @@ func (fn *funcCompiler) binOpU64(op token.Token) {
 // Requires casting the result,
 // to avoid operations being combined against the Wasm spec.
 func (fn *funcCompiler) binOpF64(op token.Token) {
+	y := fn.pop()
+	x := fn.pop()
+	if isFloatLit(x) && isFloatLit(y) {
+		x = fn.unconstFloat(x)
+	}
 	fn.pushPure(
 		convert(&ast.BinaryExpr{
-			Y:  fn.pop(),
-			X:  fn.pop(),
+			X:  x,
+			Y:  y,
 			Op: op,
 		}, "float64"))
 }
@@ -374,10 +379,15 @@ func (fn *funcCompiler) binOpF64(op token.Token) {
 // Requires casting the result,
 // to avoid operations being combined against the Wasm spec.
 func (fn *funcCompiler) binOpF32(op token.Token) {
+	y := fn.pop()
+	x := fn.pop()
+	if isFloatLit(x) && isFloatLit(y) {
+		x = fn.unconstFloat(x)
+	}
 	fn.pushPure(
 		convert(&ast.BinaryExpr{
-			Y:  fn.pop(),
-			X:  fn.pop(),
+			X:  x,
+			Y:  y,
 			Op: op,
 		}, "float32"))
 }
@@ -555,6 +565,9 @@ func (fn *funcCompiler) bitHelper(name string) {
 func (fn *funcCompiler) binBuiltin(name string) {
 	y := fn.pop()
 	x := fn.pop()
+	if isFloatLit(x) && isFloatLit(y) {
+		x = fn.unconstFloat(x)
+	}
 	fn.pushPureIf(name == "min" || name == "max",
 		&ast.CallExpr{
 			Fun:  newID(name),
@@ -794,4 +807,23 @@ func islit(expr ast.Expr, typ string) (int64, bool) {
 		}
 	}
 	return 0, false
+}
+
+func isFloatLit(expr ast.Expr) bool {
+	if call, ok := expr.(*ast.CallExpr); ok {
+		if name, ok := call.Fun.(*ast.Ident); ok && (name.Name == "float32" || name.Name == "float64") {
+			_, ok := call.Args[0].(*ast.BasicLit)
+			return ok
+		}
+	}
+	return false
+}
+
+// Materializes a float literal into a temp so Go does not constant-fold it.
+func (fn *funcCompiler) unconstFloat(expr ast.Expr) ast.Expr {
+	if fn.blocks.top().unreachable || !isFloatLit(expr) {
+		return expr
+	}
+	fn.push(expr)
+	return fn.pop()
 }
