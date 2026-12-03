@@ -18,7 +18,7 @@ import (
 func Test_translate(t *testing.T) {
 	tests := []string{
 		"fib", "loops", "memory", "primes", "recursion", "stack", "table", "trig",
-		"regression/bulk_grow", "regression/loop_flush", "regression/oob_trap", "regression/ref_func", "regression/select_effect", "regression/store_grow", "regression/tee_self_loop",
+		"regression/bulk_grow", "regression/float_const", "regression/loop_flush", "regression/oob_trap", "regression/ref_func", "regression/select_effect", "regression/store_grow", "regression/tee_self_loop",
 	}
 	if *unsafe {
 		// Shared memory requires unsafe.
@@ -76,14 +76,15 @@ func Test_translate_provided(t *testing.T) {
 
 func Test_translateSpecTest(t *testing.T) {
 	name := *pkg
-	*nanbox = true
+	nans := *nanbox
 	*pkg = "wasm2go"
 	t.Cleanup(func() {
-		*nanbox = false
 		*pkg = name
+		*nanbox = nans
 	})
 
 	slices.Sort(skipModules)
+	slices.Sort(nanboxModules)
 	slices.Sort(specHostModules)
 
 	filepath.WalkDir("internal/spectest/", func(path string, d fs.DirEntry, err error) error {
@@ -100,6 +101,10 @@ func Test_translateSpecTest(t *testing.T) {
 			return nil
 		}
 		if ext := filepath.Ext(path); ext == ".wasm" {
+			moduleID := strings.TrimPrefix(filepath.Dir(path), "internal/spectest/")
+			_, found := slices.BinarySearch(nanboxModules, moduleID)
+			*nanbox = nans || found
+
 			in, err := os.Open(path)
 			if err != nil {
 				t.Errorf("%s: %v", path, err)
@@ -367,4 +372,27 @@ var specHostModules = []string{
 
 	"extended-const/data/data.3",
 	"extended-const/elem/elem.3",
+}
+
+// These modules test strict NaN canonicalization
+// and require -nanbox.
+var nanboxModules = []string{
+	"f32/f32.0",
+	"f64/f64.0",
+	"float_misc/float_misc.0",
+	"float_exprs/float_exprs.2",
+	"float_exprs/float_exprs.3",
+	"float_exprs/float_exprs.4",
+	"float_exprs/float_exprs.5",
+	"float_exprs/float_exprs.6",
+	"float_exprs/float_exprs.7",
+	"float_exprs/float_exprs.8",
+	"float_exprs/float_exprs.9",
+	"float_exprs/float_exprs.11",
+	"float_exprs/float_exprs.23",
+	"float_exprs/float_exprs.36",
+	"float_exprs/float_exprs.74",
+	"float_exprs/float_exprs.75",
+	"float_exprs/float_exprs.89",
+	"conversions/conversions.0",
 }

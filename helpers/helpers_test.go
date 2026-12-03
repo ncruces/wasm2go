@@ -24,24 +24,50 @@ func Test_i64(t *testing.T) {
 	_ = int64(1) / i64(0)
 }
 
-func Test_f32_const(t *testing.T) {
+func Test_f32(t *testing.T) {
+	// Must compile and preserve IEEE-754 semantics.
+	if b := math.Float32bits(-f32(0)); b != 0x80000000 {
+		t.Errorf("%x", b)
+	}
+	if b := math.Float32bits(f32(1) / f32(0)); b != 0x7f800000 {
+		t.Errorf("%x", b)
+	}
+	if b := math.Float32bits(f32(1e38) * f32(1e38)); b != 0x7f800000 {
+		t.Errorf("%x", b)
+	}
+}
+
+func Test_f64(t *testing.T) {
+	// Must compile and preserve IEEE-754 semantics.
+	if b := math.Float64bits(-f64(0)); b != 0x8000000000000000 {
+		t.Errorf("%x", b)
+	}
+	if b := math.Float64bits(f64(1) / f64(0)); b != 0x7ff0000000000000 {
+		t.Errorf("%x", b)
+	}
+	if b := math.Float64bits(f64(1e308) * f64(1e308)); b != 0x7ff0000000000000 {
+		t.Errorf("%x", b)
+	}
+}
+
+func Test_f32n(t *testing.T) {
 	if strings.HasPrefix(runtime.GOARCH, "mips") {
 		t.SkipNow()
 	}
 	t1 := math.Float32frombits(0x7fa00000)
-	t2 := t1 * f32(1)
+	t2 := t1 * f32n(1)
 	t3 := math.Float32bits(t2)
 	if t3&0x7fc00000 != 0x7fc00000 {
 		t.Errorf("%x", t3)
 	}
 }
 
-func Test_f64_const(t *testing.T) {
+func Test_f64n(t *testing.T) {
 	if strings.HasPrefix(runtime.GOARCH, "mips") {
 		t.SkipNow()
 	}
 	t1 := math.Float64frombits(0x7ff4000000000000)
-	t2 := t1 * f64(1)
+	t2 := t1 * f64n(1)
 	t3 := math.Float64bits(t2)
 	if t3&0x7ff8000000000000 != 0x7ff8000000000000 {
 		t.Errorf("%x", t3)

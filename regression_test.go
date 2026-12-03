@@ -4,9 +4,11 @@ package main
 
 import (
 	_ "embed"
+	"math"
 	"testing"
 
 	bulk_grow_test "github.com/ncruces/wasm2go/testdata/regression/bulk_grow"
+	float_const_test "github.com/ncruces/wasm2go/testdata/regression/float_const"
 	loop_flush_test "github.com/ncruces/wasm2go/testdata/regression/loop_flush"
 	name_collision_test "github.com/ncruces/wasm2go/testdata/regression/name_collision"
 	oob_trap_test "github.com/ncruces/wasm2go/testdata/regression/oob_trap"
@@ -203,5 +205,49 @@ func Test_regression_ref_func(t *testing.T) {
 	}
 	if got := m.Xloop_sigs(1); got != 0 {
 		t.Errorf("loop_sigs(1) = %d, want 0", got)
+	}
+}
+
+func Test_regression_float_const(t *testing.T) {
+	m := float_const_test.New()
+
+	if got := math.Float32bits(m.Xneg0_f32()); got != 0x80000000 {
+		t.Errorf("neg0_f32() = %#08x, want 0x80000000 (-0.0)", got)
+	}
+	if got := math.Float64bits(m.Xneg0_f64()); got != 0x8000000000000000 {
+		t.Errorf("neg0_f64() = %#016x, want 0x8000000000000000 (-0.0)", got)
+	}
+	if got := math.Float32bits(m.Xmul_under_f32()); got != 0x80000000 {
+		t.Errorf("mul_under_f32() = %#08x, want 0x80000000 (-0.0)", got)
+	}
+	if got := math.Float64bits(m.Xmul_under_f64()); got != 0x8000000000000000 {
+		t.Errorf("mul_under_f64() = %#016x, want 0x8000000000000000 (-0.0)", got)
+	}
+	if got := math.Float32bits(m.Xdiv0_f32()); got != 0x7f800000 {
+		t.Errorf("div0_f32() = %#08x, want 0x7f800000 (+Inf)", got)
+	}
+	if got := math.Float64bits(m.Xdiv0_f64()); got != 0x7ff0000000000000 {
+		t.Errorf("div0_f64() = %#016x, want 0x7ff0000000000000 (+Inf)", got)
+	}
+	if got := math.Float32bits(m.Xovf_f32()); got != 0x7f800000 {
+		t.Errorf("ovf_f32() = %#08x, want 0x7f800000 (+Inf)", got)
+	}
+	if got := math.Float64bits(m.Xovf_f64()); got != 0x7ff0000000000000 {
+		t.Errorf("ovf_f64() = %#016x, want 0x7ff0000000000000 (+Inf)", got)
+	}
+	if got := m.Xnan_f32(); !math.IsNaN(float64(got)) {
+		t.Errorf("nan_f32() = %v, want NaN", got)
+	}
+	if got := math.Float32bits(m.Xdemote_ovf()); got != 0x7f800000 {
+		t.Errorf("demote_ovf() = %#08x, want 0x7f800000 (+Inf)", got)
+	}
+	if got := math.Float32bits(m.Xdemote_under()); got != 0x80000000 {
+		t.Errorf("demote_under() = %#08x, want 0x80000000 (-0.0)", got)
+	}
+	if got := math.Float64bits(m.Xpromote_neg0()); got != 0x8000000000000000 {
+		t.Errorf("promote_neg0() = %#016x, want 0x8000000000000000 (-0.0)", got)
+	}
+	if got := math.Float32bits(m.Xmin_neg0()); got != 0x80000000 {
+		t.Errorf("min_neg0() = %#08x, want 0x80000000 (-0.0)", got)
 	}
 }
