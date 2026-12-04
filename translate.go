@@ -190,6 +190,33 @@ func translate(r io.Reader, w io.Writer) error {
 
 	t.out.Decls = append(t.out.Decls, t.createExportMethods()...)
 
+	// Whole-file optimization passes.
+	if !*noopt {
+		passes.UnwrapLiterals(&t.out, *nanbox)
+		for modified := true; modified; {
+			modified = false
+			for _, fn := range t.functions {
+				if passes.RemoveReceiver(fn.decl) {
+					fn.call.(*ast.ParenExpr).X = fn.decl.Name
+					modified = true
+				}
+			}
+		}
+	}
+
+	// Register any surviving literal helpers.
+	ast.Inspect(&t.out, func(n ast.Node) bool {
+		if call, ok := n.(*ast.CallExpr); ok {
+			if id, ok := call.Fun.(*ast.Ident); ok {
+				switch id.Name {
+				case "i32", "i64", "f32", "f64":
+					t.helpers.add(id.Name)
+				}
+			}
+		}
+		return true
+	})
+
 	// Add helpers.
 	if len(t.helpers) > 0 {
 		if *unsafe {
@@ -263,15 +290,6 @@ func translate(r io.Reader, w io.Writer) error {
 		}
 	}
 
-	for modified := !*noopt; modified; {
-		modified = false
-		for _, fn := range t.functions {
-			if passes.RemoveReceiver(fn.decl) {
-				fn.call.(*ast.ParenExpr).X = fn.decl.Name
-				modified = true
-			}
-		}
-	}
 	passes.RemoveParens(&t.out)
 
 	// Print Go.

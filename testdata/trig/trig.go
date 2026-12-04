@@ -37,37 +37,37 @@ func (m *Module) Xsin(v0 float64) float64 {
 	var v1, v2 float64
 	var v3 int32
 	var v4 int64
-	if v0 == f64(0) {
+	if v0 == float64(0) {
 		return v0
 	}
 	v1 = math.Float64frombits(0x7ff8000000000000)
 	{
-		if uint64(int64(math.Float64bits(v0))&i64(0x7fffffffffffffff)) > uint64(i64(0x7fefffffffffffff)) {
+		if uint64(int64(math.Float64bits(v0))&int64(0x7fffffffffffffff)) > uint64(0x7fefffffffffffff) {
 			goto l0
 		}
 		t0 := v0
-		v4 = i64_trunc_sat_f64_s(float64(float64(v0*f64(0.6366197723675814)) + math.Copysign(f64(0.5), v0)))
-		v1 = float64(t0 + float64(float64(v4)*f64(-1.5707963267948966)))
+		v4 = i64_trunc_sat_f64_s(float64(float64(v0*float64(0.6366197723675814)) + math.Copysign(float64(0.5), v0)))
+		v1 = float64(t0 + float64(float64(v4)*float64(-1.5707963267948966)))
 		var p1 float64
 	l1:
 		{
 			var p2 float64
-			if math.Abs(v1) > f64(0x1p-27) {
-				v3 = v3 + i32(1)
-				v1 = float64(v1 * f64(0.5))
+			if math.Abs(v1) > float64(0x1p-27) {
+				v3 = v3 + int32(1)
+				v1 = float64(v1 * float64(0.5))
 				goto l1
 			} else {
-				v0 = f64(1)
+				v0 = float64(1)
 			l2:
 				if v3 != 0 {
-					v3 = v3 - i32(1)
+					v3 = v3 - int32(1)
 					v2 = float64(v1 * v1)
 					v0 = float64(v0 * v1)
 					v1 = float64(v0 + v0)
-					v0 = float64(f64(1) - float64(v2+v2))
+					v0 = float64(float64(1) - float64(v2+v2))
 					goto l2
 				} else {
-					switch int32(v4)&i32(3) - i32(1) {
+					switch int32(v4)&int32(3) - int32(1) {
 					case 1:
 						return -v1
 					case 2:
@@ -91,15 +91,6 @@ l0:
 func (m *Module) Xmemory() Memory {
 	return &m.wasmMemory
 }
-
-//go:nosplit
-func i32(x int32) int32 { return x }
-
-//go:nosplit
-func i64(x int64) int64 { return x }
-
-//go:nosplit
-func f64(x float64) float64 { return x }
 
 //go:nosplit
 func i64_trunc_sat_f64_s(f float64) int64 {

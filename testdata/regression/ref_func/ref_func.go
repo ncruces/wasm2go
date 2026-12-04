@@ -12,7 +12,7 @@ func New() *Module {
 	return m
 }
 func fn0() int32 {
-	return i32(11)
+	return int32(11)
 }
 func fn1(v0 int32) int32 {
 	return v0
@@ -36,7 +36,7 @@ func (m *Module) Xloop_sigs(v0 int32) int32 {
 l0:
 	{
 		if v0 != 0 {
-			v0 = i32(0)
+			v0 = int32(0)
 			t3 := any(fn1)
 			p2 = t3
 			goto l0
@@ -49,6 +49,3 @@ l0:
 	}
 	return p1
 }
-
-//go:nosplit
-func i32(x int32) int32 { return x }
