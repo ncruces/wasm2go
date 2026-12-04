@@ -22,6 +22,7 @@ func Test_translate(t *testing.T) {
 		"regression/data_merge_imported",
 		"regression/data_merge_owned",
 		"regression/float_const",
+		"regression/int_const",
 		"regression/loop_flush",
 		"regression/oob_trap",
 		"regression/ref_func",

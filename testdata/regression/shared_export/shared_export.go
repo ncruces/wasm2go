@@ -45,7 +45,7 @@ func (m *wasmMemory) Waiters() *sync.Map {
 	return m.waiters
 }
 func (m *Module) Xwait0() int32 {
-	t0 := atomic_wait32(m.memory, uint64(uint32(i32(0))), uint32(i32(0)), i64(0), m.waiters)
+	t0 := atomic_wait32(m.memory, uint64(0), uint32(0), int64(0), m.waiters)
 	return t0
 }
 func (m *Module) Xmemory() Memory {
@@ -204,9 +204,3 @@ func atomic_memory_grow(mem *[]byte, delta, max int64) int64 {
 		}
 	}
 }
-
-//go:nosplit
-func i32(x int32) int32 { return x }
-
-//go:nosplit
-func i64(x int64) int64 { return x }
