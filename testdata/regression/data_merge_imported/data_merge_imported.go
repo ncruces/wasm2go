@@ -13,8 +13,8 @@ func New(v0 Xenv) *Module {
 	m._env = v0
 	m.memImp = v0.Xmem()
 	m.memory = m.memImp.Slice()
-	memory_init(*m.memory, data0, uint32(i32(0)), 0, len(data0))
-	memory_init(*m.memory, data1, uint32(i32(4)), 0, len(data1))
+	memory_init(*m.memory, data0, uint32(0), 0, len(data0))
+	memory_init(*m.memory, data1, uint32(4), 0, len(data1))
 	if i, ok := any(v0).(interface {
 		Init(any)
 	}); ok {
@@ -32,9 +32,6 @@ type Memory = interface {
 	Slice() *[]byte
 	Grow(delta, max int64) int64
 }
-
-//go:nosplit
-func i32(x int32) int32 { return x }
 
 func memory_init[T1, T2 int | uint32 | uint64](mem []byte, data string, dest T1, src, n T2) {
 	x := uint64(dest)

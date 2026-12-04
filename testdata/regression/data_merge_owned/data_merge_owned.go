@@ -18,12 +18,12 @@ func New(v0 Xenv) *Module {
 	m._env = v0
 	m.memory = make([]byte, 65536)
 	m.g0 = *v0.Xoff()
-	memory_init(m.memory, data0, uint32(i32(0)), 0, len(data0))
-	memory_init(m.memory, data1, uint32(i32(0)), 0, len(data1))
-	memory_init(m.memory, data2, uint32(i32(4)), 0, len(data2))
+	memory_init(m.memory, data0, uint32(0), 0, len(data0))
+	memory_init(m.memory, data1, uint32(0), 0, len(data1))
+	memory_init(m.memory, data2, uint32(4), 0, len(data2))
 	memory_init(m.memory, data3, uint32(m.g0), 0, len(data3))
-	memory_init(m.memory, data4, uint32(i32(16)), 0, len(data4))
-	memory_init(m.memory, data5, uint32(i32(20)), 0, len(data5))
+	memory_init(m.memory, data4, uint32(16), 0, len(data4))
+	memory_init(m.memory, data5, uint32(20), 0, len(data5))
 	if i, ok := any(v0).(interface {
 		Init(any)
 	}); ok {
@@ -54,9 +54,6 @@ func (m *wasmMemory) Grow(delta, max int64) int64 {
 func (m *Module) Xmemory() Memory {
 	return &m.wasmMemory
 }
-
-//go:nosplit
-func i32(x int32) int32 { return x }
 
 func memory_grow(mem *[]byte, delta, max int64) int64 {
 	buf := *mem

@@ -149,7 +149,6 @@ func (fn *funcCompiler) load(typ string, offset uint64) (expr ast.Expr) {
 	bits := typ[len(typ)-2:]
 
 	// Load as unsigned, little-endian.
-	fn.helpers.add("load" + bits)
 	expr = &ast.CallExpr{
 		Fun:  newID("load" + bits),
 		Args: []ast.Expr{fn.mem(), addr}}
@@ -184,7 +183,6 @@ func (fn *funcCompiler) store(typ string, offset uint64) ast.Stmt {
 	}
 
 	// Store as unsigned, little-endian.
-	fn.helpers.add("store" + bits)
 	return &ast.ExprStmt{X: &ast.CallExpr{
 		Fun:  newID("store" + bits),
 		Args: []ast.Expr{fn.mem(), addr, val}}}
@@ -306,7 +304,6 @@ func (fn *funcCompiler) popAddr(offset uint64) ast.Expr {
 
 	// Ensures wrap-around traps correctly.
 	if fn.memory.is64 {
-		fn.helpers.add("ptr64")
 		addr = convert(addr, "ptr64")
 	} else if *unsafe || offset != 0 {
 		// Widen so inlined accesses share a type for bounds-check proofs.
@@ -404,7 +401,6 @@ func (fn *funcCompiler) uniMath64(name string) {
 		Args: []ast.Expr{fn.pop()}}
 	// Bitwise abs preserves NaN payloads; rounding and sqrt must canonicalize NaNs.
 	if *nanbox && name != "Abs" {
-		fn.helpers.add("f64_canon")
 		call = &ast.CallExpr{Fun: newID("f64_canon"), Args: []ast.Expr{call}}
 	}
 	fn.pushPure(call)
@@ -430,7 +426,6 @@ func (fn *funcCompiler) uniMath32(name string) {
 		Args: []ast.Expr{convert(fn.pop(), "float64")},
 	}, "float32")
 	if *nanbox {
-		fn.helpers.add("f32_canon")
 		call = &ast.CallExpr{Fun: newID("f32_canon"), Args: []ast.Expr{call}}
 	}
 	fn.pushPure(call)
@@ -478,7 +473,6 @@ func (fn *funcCompiler) float64frombits() {
 
 // Executes a unary helper call.
 func (fn *funcCompiler) uniHelper(name string) {
-	fn.helpers.add(name)
 	fn.pushPureIf(pureHelpers.has(name),
 		&ast.CallExpr{
 			Fun:  newID(name),
@@ -487,7 +481,6 @@ func (fn *funcCompiler) uniHelper(name string) {
 
 // Executes a binary helper call.
 func (fn *funcCompiler) binHelper(name string) {
-	fn.helpers.add(name)
 	y := fn.pop()
 	x := fn.pop()
 	fn.pushPureIf(pureHelpers.has(name),
@@ -501,13 +494,9 @@ func (fn *funcCompiler) divHelper(typ string) {
 	y := fn.pop()
 	x := fn.pop()
 	if v, ok := islit(y, typ); !ok {
-		name := typ + "_div_s"
-		fn.helpers.add(name)
-		fn.push(&ast.CallExpr{Fun: newID(name), Args: []ast.Expr{x, y}})
+		fn.push(&ast.CallExpr{Fun: newID(typ + "_div_s"), Args: []ast.Expr{x, y}})
 	} else if v == -1 {
-		name := typ + "_neg_s"
-		fn.helpers.add(name)
-		fn.push(&ast.CallExpr{Fun: newID(name), Args: []ast.Expr{x}})
+		fn.push(&ast.CallExpr{Fun: newID(typ + "_neg_s"), Args: []ast.Expr{x}})
 	} else {
 		fn.pushPureIf(v != 0, &ast.BinaryExpr{Op: token.QUO, X: x, Y: y})
 	}
@@ -521,7 +510,6 @@ func (fn *funcCompiler) bitHelper(name string) {
 
 	v, ok := islit(y, typ)
 	if !ok {
-		fn.helpers.add(name)
 		fn.pushPureIf(pureHelpers.has(name),
 			&ast.CallExpr{
 				Fun:  newID(name),
