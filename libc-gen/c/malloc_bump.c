@@ -137,11 +137,7 @@ void* calloc(size_t nelem, size_t elsize) {
   return res;
 }
 
-void* aligned_alloc(size_t align, size_t size) {
-  if (__builtin_popcountg(align) != 1) return NULL;
-  if (!__builtin_is_aligned(size, align)) return NULL;
-  return memalign(align, size);
-}
+void* aligned_alloc(size_t align, size_t size) { return memalign(align, size); }
 
 void* reallocarray(void* ptr, size_t nelem, size_t elsize) {
   size_t need;

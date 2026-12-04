@@ -427,27 +427,24 @@ void* memalign(size_t align, size_t size) {
 
   // Request enough space to guarantee finding an aligned boundary,
   // and to ensure any front padding can become a valid free block.
+  size_t block_size = tlsf_request_to_block_size(size);
   size_t need;
-  if (__builtin_add_overflow(size, align + BLOCK_SIZE_MIN - ALIGN_SIZE,
-                             &need)) {
+  if (__builtin_add_overflow(block_size - sizeof(block_header_t),
+                             align + BLOCK_SIZE_MIN - ALIGN_SIZE, &need)) {
     return NULL;
   }
 
   char* raw_payload = (char*)malloc(need);
   if (raw_payload == NULL) return NULL;
 
-  char* aligned_payload = __builtin_align_up(raw_payload, align);
-
-  // Ensure the front padding is either zero or at least BLOCK_SIZE_MIN.
-  if (aligned_payload > raw_payload &&
-      aligned_payload - raw_payload < (ptrdiff_t)BLOCK_SIZE_MIN) {
-    aligned_payload += align;
-  }
-
   block_header_t* block = tlsf_payload_to_block(raw_payload);
 
-  assert(aligned_payload + size <= raw_payload + need);
-  if (aligned_payload > raw_payload) {
+  if (!__builtin_is_aligned(raw_payload, align)) {
+    // Ensure the front padding is at least BLOCK_SIZE_MIN.
+    char* aligned_payload =
+        __builtin_align_up(raw_payload + BLOCK_SIZE_MIN, align);
+    assert(aligned_payload + size <= raw_payload + need);
+
     size_t front_padding = aligned_payload - raw_payload;
     block_header_t* aligned_block = tlsf_block_split(block, front_padding);
 
@@ -456,7 +453,6 @@ void* memalign(size_t align, size_t size) {
     block = aligned_block;
   }
 
-  size_t block_size = tlsf_request_to_block_size(size);
   block_header_t* remaining = tlsf_block_split(block, block_size);
   if (remaining) tlsf_block_free(remaining);
 
@@ -471,11 +467,7 @@ void* calloc(size_t nelem, size_t elsize) {
   return ptr;
 }
 
-void* aligned_alloc(size_t align, size_t size) {
-  if (__builtin_popcountg(align) != 1) return NULL;
-  if (!__builtin_is_aligned(size, align)) return NULL;
-  return memalign(align, size);
-}
+void* aligned_alloc(size_t align, size_t size) { return memalign(align, size); }
 
 void* reallocarray(void* ptr, size_t nelem, size_t elsize) {
   size_t need;
