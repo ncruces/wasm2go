@@ -9,6 +9,7 @@ import (
 
 	bulk_grow_test "github.com/ncruces/wasm2go/testdata/regression/bulk_grow"
 	float_const_test "github.com/ncruces/wasm2go/testdata/regression/float_const"
+	int_const_test "github.com/ncruces/wasm2go/testdata/regression/int_const"
 	loop_flush_test "github.com/ncruces/wasm2go/testdata/regression/loop_flush"
 	name_collision_test "github.com/ncruces/wasm2go/testdata/regression/name_collision"
 	oob_trap_test "github.com/ncruces/wasm2go/testdata/regression/oob_trap"
@@ -250,4 +251,84 @@ func Test_regression_float_const(t *testing.T) {
 	if got := math.Float32bits(m.Xmin_neg0()); got != 0x80000000 {
 		t.Errorf("min_neg0() = %#08x, want 0x80000000 (-0.0)", got)
 	}
+}
+
+func Test_regression_int_const(t *testing.T) {
+	m := int_const_test.New()
+
+	mustTrap := func(name string, f func()) {
+		t.Helper()
+		defer func() {
+			if recover() == nil {
+				t.Errorf("%s: expected trap", name)
+			}
+		}()
+		f()
+	}
+
+	if got := *m.Xg_add_ovf(); got != math.MinInt32 {
+		t.Errorf("g_add_ovf = %d, want %d", got, math.MinInt32)
+	}
+	if got := *m.Xg_mul64_ovf(); got != -2 {
+		t.Errorf("g_mul64_ovf = %d, want -2", got)
+	}
+
+	mustTrap("div_s0", func() { m.Xdiv_s0(5) })
+	mustTrap("rem_s0", func() { m.Xrem_s0(5) })
+	mustTrap("div_u0", func() { m.Xdiv_u0(5) })
+	mustTrap("rem_u0", func() { m.Xrem_u0(5) })
+	mustTrap("const_div_s0", func() { m.Xconst_div_s0() })
+	mustTrap("const_div_u0", func() { m.Xconst_div_u0() })
+	mustTrap("const_rem64_0", func() { m.Xconst_rem64_0() })
+
+	mustTrap("const_div_ovf", func() { m.Xconst_div_ovf() })
+	if got := m.Xconst_rem_ovf(); got != 0 {
+		t.Errorf("const_rem_ovf() = %d, want 0", got)
+	}
+
+	if got := m.Xadd_ovf(); got != math.MinInt32 {
+		t.Errorf("add_ovf() = %d, want %d", got, math.MinInt32)
+	}
+	if got := m.Xsub_ovf(); got != math.MaxInt32 {
+		t.Errorf("sub_ovf() = %d, want %d", got, math.MaxInt32)
+	}
+	if got := m.Xmul_ovf(); got != 0 {
+		t.Errorf("mul_ovf() = %d, want 0", got)
+	}
+	if got := m.Xmul64_ovf(); got != -2 {
+		t.Errorf("mul64_ovf() = %d, want -2", got)
+	}
+	if got := m.Xshl32_ovf(); got != math.MinInt32 {
+		t.Errorf("shl32_ovf() = %d, want %d", got, math.MinInt32)
+	}
+	if got := m.Xshl64_ovf(); got != math.MinInt64 {
+		t.Errorf("shl64_ovf() = %d, want %d", got, math.MinInt64)
+	}
+	if got := m.Xshru32(); got != math.MaxInt32 {
+		t.Errorf("shru32() = %d, want %d", got, math.MaxInt32)
+	}
+
+	if got := m.Xwrap_i64(); got != -1 {
+		t.Errorf("wrap_i64() = %d, want -1", got)
+	}
+	if got := m.Xextend_u(); got != 0xffffffff {
+		t.Errorf("extend_u() = %#x, want 0xffffffff", got)
+	}
+	if got := m.Xextend8_s(); got != -1 {
+		t.Errorf("extend8_s() = %d, want -1", got)
+	}
+	if got := m.Xconv_u64(); got != 0x1p64 {
+		t.Errorf("conv_u64() = %g, want 0x1p64", got)
+	}
+	if got := math.Float32bits(m.Xconv_neg0()); got != 0x80000000 {
+		t.Errorf("conv_neg0() = %#08x, want 0x80000000 (-0.0)", got)
+	}
+
+	mustTrap("load8_neg", func() { m.Xload8_neg() })
+	mustTrap("load8_off", func() { m.Xload8_off() })
+	mustTrap("load32_neg", func() { m.Xload32_neg() })
+	mustTrap("store8_neg", func() { m.Xstore8_neg() })
+	mustTrap("table_get_neg", func() { m.Xtable_get_neg() })
+	mustTrap("table_set_neg", func() { m.Xtable_set_neg() })
+	mustTrap("call_ind_neg", func() { m.Xcall_ind_neg() })
 }

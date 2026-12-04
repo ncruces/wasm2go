@@ -39,7 +39,7 @@ func (t *translator) createModuleStruct() ast.Decl {
 				Names: []*ast.Ident{t.memory.id},
 				Type:  &ast.StarExpr{X: &ast.ArrayType{Elt: newID("byte")}},
 			}, &ast.Field{Names: []*ast.Ident{newID("memImp")}, Type: newID("Memory")})
-			if t.memory.shared || t.helpers.has("atomic_waiters") {
+			if t.memory.shared || t.memory.waiters {
 				fields = append(fields, &ast.Field{
 					Names: []*ast.Ident{newID("waiters")},
 					Type:  &ast.StarExpr{X: &ast.SelectorExpr{X: newID("sync"), Sel: newID("Map")}}})
@@ -236,7 +236,6 @@ func (t *translator) createNewFunc() ast.Decl {
 			elems := &ast.IndexExpr{
 				X:     modSel(newID("elements")),
 				Index: intLit(int64(i))}
-			t.helpers.add("table_init")
 			body.List = append(body.List,
 				&ast.ExprStmt{X: &ast.CallExpr{
 					Fun: newID("table_init"),
@@ -256,7 +255,6 @@ func (t *translator) createNewFunc() ast.Decl {
 		if seg.passive || seg.merged {
 			continue
 		}
-		t.helpers.add("memory_init")
 		body.List = append(body.List, &ast.ExprStmt{
 			X: &ast.CallExpr{
 				Fun: newID("memory_init"),
@@ -399,7 +397,7 @@ func (t *translator) createMemoryTypes(exported bool) []ast.Decl {
 		fields := []*ast.Field{{
 			Names: []*ast.Ident{t.memory.id},
 			Type:  &ast.ArrayType{Elt: newID("byte")}}}
-		if t.memory.shared || t.helpers.has("atomic_waiters") {
+		if t.memory.shared || t.memory.waiters {
 			fields = append(fields, &ast.Field{
 				Names: []*ast.Ident{newID("waiters")},
 				Type:  &ast.StarExpr{X: &ast.SelectorExpr{X: newID("sync"), Sel: newID("Map")}}})
@@ -417,7 +415,6 @@ func (t *translator) createMemoryTypes(exported bool) []ast.Decl {
 			name = "atomic_memory_grow"
 			needsUnsafe("shared memory")
 		}
-		t.helpers.add(name)
 
 		recv := &ast.FieldList{List: []*ast.Field{{Names: []*ast.Ident{newID("m")}, Type: &ast.StarExpr{X: newID("wasmMemory")}}}}
 		mem := &ast.UnaryExpr{Op: token.AND, X: modSel(t.memory.id)}

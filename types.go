@@ -142,6 +142,7 @@ type memoryDef struct {
 	selector ast.Expr
 	imported bool
 	shared   bool
+	waiters  bool
 	is64     bool
 	min      uint64
 	max      uint64

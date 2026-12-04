@@ -42,7 +42,6 @@ func (t *translator) readOpcodeExtended(fn *funcCompiler) error {
 		n := convert(fn.pop(), "uint32")
 		src := convert(fn.pop(), "uint32")
 		dst := convert(fn.pop(), t.memory.utype())
-		fn.helpers.add("memory_init")
 		fn.emit(&ast.ExprStmt{
 			X: &ast.CallExpr{
 				Fun: newID("memory_init"),
@@ -70,7 +69,6 @@ func (t *translator) readOpcodeExtended(fn *funcCompiler) error {
 		n := convert(fn.pop(), typ)
 		src := convert(fn.pop(), typ)
 		dst := convert(fn.pop(), typ)
-		fn.helpers.add("memory_copy")
 		fn.emit(&ast.ExprStmt{
 			X: &ast.CallExpr{
 				Fun: newID("memory_copy"),
@@ -88,7 +86,6 @@ func (t *translator) readOpcodeExtended(fn *funcCompiler) error {
 		val := fn.pop()
 		dest := convert(fn.pop(), typ)
 		if v, ok := islit(val, "i32"); ok && v == 0 {
-			fn.helpers.add("memory_zero")
 			fn.emit(&ast.ExprStmt{
 				X: &ast.CallExpr{
 					Fun: newID("memory_zero"),
@@ -96,7 +93,6 @@ func (t *translator) readOpcodeExtended(fn *funcCompiler) error {
 						fn.mem(),
 						dest, n}}})
 		} else {
-			fn.helpers.add("memory_fill")
 			fn.emit(&ast.ExprStmt{
 				X: &ast.CallExpr{
 					Fun: newID("memory_fill"),
@@ -117,7 +113,6 @@ func (t *translator) readOpcodeExtended(fn *funcCompiler) error {
 		n := fn.pop()
 		src := fn.pop()
 		dst := fn.pop()
-		fn.helpers.add("table_init")
 		var tab ast.Expr = modSel(t.tables[tableIdx].id)
 		if t.tables[tableIdx].imported {
 			tab = &ast.StarExpr{X: tab}
@@ -156,7 +151,6 @@ func (t *translator) readOpcodeExtended(fn *funcCompiler) error {
 		n := fn.pop()
 		src := fn.pop()
 		dst := fn.pop()
-		fn.helpers.add("table_copy")
 		var dstTab ast.Expr = modSel(t.tables[dstIdx].id)
 		if t.tables[dstIdx].imported {
 			dstTab = &ast.StarExpr{X: dstTab}
@@ -177,7 +171,6 @@ func (t *translator) readOpcodeExtended(fn *funcCompiler) error {
 		}
 		delta := fn.pop()
 		val := fn.pop()
-		fn.helpers.add("table_grow")
 		var tab ast.Expr = modSel(t.tables[idx].id)
 		if !t.tables[idx].imported {
 			tab = &ast.UnaryExpr{Op: token.AND, X: tab}
@@ -210,7 +203,6 @@ func (t *translator) readOpcodeExtended(fn *funcCompiler) error {
 		n := fn.pop()
 		val := fn.pop()
 		dest := fn.pop()
-		fn.helpers.add("table_fill")
 		var tab ast.Expr = modSel(t.tables[idx].id)
 		if t.tables[idx].imported {
 			tab = &ast.StarExpr{X: tab}
@@ -260,7 +252,6 @@ func (fn *funcCompiler) wideHelper(name string) {
 		}
 	}
 
-	fn.helpers.add(name)
 	lo := fn.newTempVal()
 	hi := fn.newTempVal()
 	fn.emit(&ast.AssignStmt{

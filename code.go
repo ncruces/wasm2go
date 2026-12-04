@@ -739,7 +739,6 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 
 			default:
 				needsUnsafe("shared memory")
-				fn.helpers.add("atomic_memory_grow")
 				fn.push(convert(&ast.CallExpr{
 					Fun: newID("atomic_memory_grow"),
 					Args: []ast.Expr{
@@ -769,7 +768,6 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 					name = "atomic_memory_grow"
 					needsUnsafe("shared memory")
 				}
-				fn.helpers.add(name)
 				fn.push(convert(&ast.CallExpr{
 					Fun: newID(name),
 					Args: []ast.Expr{
@@ -1076,7 +1074,6 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 		case 0xbb: // f64.promote_f32
 			expr := convert(fn.pop(), "float64")
 			if *nanbox {
-				fn.helpers.add("f64_canon")
 				expr = &ast.CallExpr{Fun: newID("f64_canon"), Args: []ast.Expr{expr}}
 			}
 			fn.pushPure(expr)

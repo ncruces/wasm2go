@@ -65,7 +65,6 @@ type translator struct {
 	// Dependencies.
 	packages set[string]
 	provided map[string]bool
-	helpers  set[string]
 	// Sections.
 	types     []funcType
 	imports   []importDef
@@ -95,12 +94,12 @@ func translate(r io.Reader, w io.Writer) error {
 	fset := token.NewFileSet()
 	t.packages = set[string]{}
 	t.provided = map[string]bool{}
-	t.helpers = set[string]{}
 
-	helperNames, err := t.findHelpers(fset, helpersSrc, helpersAtomicsSrc)
+	helpers, err := newHelperResolver(fset)
 	if err != nil {
 		return err
 	}
+
 	for _, file := range provided {
 		f, err := parser.ParseFile(fset, file, nil, 0)
 		if err != nil {
@@ -117,14 +116,7 @@ func translate(r io.Reader, w io.Writer) error {
 					}
 				}
 				// Provided files may call helpers by name.
-				ast.Inspect(fn.Body, func(n ast.Node) bool {
-					if call, ok := n.(*ast.CallExpr); ok {
-						if id, ok := call.Fun.(*ast.Ident); ok && helperNames.has(id.Name) {
-							t.helpers.add(id.Name)
-						}
-					}
-					return true
-				})
+				helpers.scan(fn.Body)
 			}
 		}
 	}
@@ -190,25 +182,24 @@ func translate(r io.Reader, w io.Writer) error {
 
 	t.out.Decls = append(t.out.Decls, t.createExportMethods()...)
 
-	// Add helpers.
-	if len(t.helpers) > 0 {
-		if *unsafe {
-			if err := t.addHelpers(fset, "cpuarch_unsafe.go", helpersCpuArchSrc); err != nil {
-				return err
-			}
-			if err := t.resolveHelpers(fset, "helpers_unsafe.go", helpersUnsafeSrc); err != nil {
-				return err
-			}
-			if err := t.resolveHelpers(fset, "atomics_unsafe.go", helpersAtomicsSrc); err != nil {
-				return err
+	// Whole-file optimization passes.
+	if !*noopt {
+		passes.UnwrapLiterals(&t.out, *nanbox)
+		for modified := true; modified; {
+			modified = false
+			for _, fn := range t.functions {
+				if passes.RemoveReceiver(fn.decl) {
+					fn.call.(*ast.ParenExpr).X = fn.decl.Name
+					modified = true
+				}
 			}
 		}
-		if err := t.resolveHelpers(fset, "helpers.go", helpersSrc); err != nil {
-			return err
-		}
-		for name := range t.helpers {
-			return fmt.Errorf("missing helper: %s", name)
-		}
+	}
+
+	// Resolve and add helpers (including transitive dependencies).
+	helpers.scan(&t.out)
+	if err := helpers.resolve(fset, &t.out); err != nil {
+		return err
 	}
 
 	// Resolve and add imports.
@@ -263,15 +254,6 @@ func translate(r io.Reader, w io.Writer) error {
 		}
 	}
 
-	for modified := !*noopt; modified; {
-		modified = false
-		for _, fn := range t.functions {
-			if passes.RemoveReceiver(fn.decl) {
-				fn.call.(*ast.ParenExpr).X = fn.decl.Name
-				modified = true
-			}
-		}
-	}
 	passes.RemoveParens(&t.out)
 
 	// Print Go.
@@ -1285,56 +1267,102 @@ func (t *translator) readDylink0Section(r *bytes.Reader) error {
 	return nil
 }
 
-func (t *translator) findHelpers(fset *token.FileSet, src ...string) (set[string], error) {
-	names := set[string]{}
-	for _, src := range src {
-		f, err := parser.ParseFile(fset, "", src, 0)
+type helperResolver struct {
+	avail   map[string]ast.Decl
+	needed  set[string]
+	order   []string
+	queue   []string
+	cpuarch bool
+}
+
+func newHelperResolver(fset *token.FileSet) (*helperResolver, error) {
+	h := &helperResolver{
+		avail:  map[string]ast.Decl{},
+		needed: set[string]{},
+	}
+	add := func(filename, src string) error {
+		f, err := parser.ParseFile(fset, filename, src, parser.ParseComments)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		for _, decl := range f.Decls {
-			if fn, ok := decl.(*ast.FuncDecl); ok {
-				names.add(fn.Name.Name)
-			}
-		}
-	}
-	return names, nil
-}
-
-func (t *translator) addHelpers(fset *token.FileSet, filename, src string) error {
-	f, err := parser.ParseFile(fset, filename, src, parser.ParseComments)
-	if err != nil {
-		return err
-	}
-	for _, decl := range f.Decls {
-		if d, ok := decl.(*ast.GenDecl); ok && d.Tok == token.IMPORT {
-			continue
-		}
-		t.out.Decls = append(t.out.Decls, decl)
-	}
-	return nil
-}
-
-func (t *translator) resolveHelpers(fset *token.FileSet, filename, src string) error {
-	f, err := parser.ParseFile(fset, filename, src, parser.ParseComments)
-	if err != nil {
-		return err
-	}
-	for _, decl := range f.Decls {
-		switch d := decl.(type) {
-		case *ast.FuncDecl:
-			if t.helpers.has(d.Name.Name) {
-				t.out.Decls = append(t.out.Decls, d)
-				delete(t.helpers, d.Name.Name)
-			}
-		case *ast.GenDecl:
-			for _, spec := range d.Specs {
-				if s, ok := spec.(*ast.TypeSpec); ok && t.helpers.has(s.Name.Name) {
-					t.out.Decls = append(t.out.Decls, d)
-					delete(t.helpers, s.Name.Name)
-					break
+			var name string
+			switch d := decl.(type) {
+			case *ast.FuncDecl:
+				name = d.Name.Name
+			case *ast.GenDecl:
+				for _, spec := range d.Specs {
+					if s, ok := spec.(*ast.TypeSpec); ok {
+						name = s.Name.Name
+						break
+					}
 				}
 			}
+			if name != "" {
+				if _, exists := h.avail[name]; !exists {
+					h.avail[name] = decl
+					h.order = append(h.order, name)
+				}
+			}
+		}
+		return nil
+	}
+	if *unsafe {
+		if err := add("helpers_unsafe.go", helpersUnsafeSrc); err != nil {
+			return nil, err
+		}
+		if err := add("atomics_unsafe.go", helpersAtomicsSrc); err != nil {
+			return nil, err
+		}
+	}
+	if err := add("helpers.go", helpersSrc); err != nil {
+		return nil, err
+	}
+	return h, nil
+}
+
+func (h *helperResolver) scan(root ast.Node) {
+	ast.Inspect(root, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.SelectorExpr:
+			h.scan(n.X)
+			return false
+		case *ast.KeyValueExpr:
+			h.scan(n.Value)
+			return false
+		case *ast.Ident:
+			if *unsafe && (n.Name == "big" || n.Name == "little" || n.Name == "unalignedOK") {
+				h.cpuarch = true
+			} else if _, ok := h.avail[n.Name]; ok && !h.needed.has(n.Name) {
+				h.needed.add(n.Name)
+				h.queue = append(h.queue, n.Name)
+			}
+		}
+		return true
+	})
+}
+
+func (h *helperResolver) resolve(fset *token.FileSet, out *ast.File) error {
+	for len(h.queue) > 0 {
+		name := h.queue[0]
+		h.queue = h.queue[1:]
+		h.scan(h.avail[name])
+	}
+	if h.cpuarch {
+		f, err := parser.ParseFile(fset, "cpuarch_unsafe.go", helpersCpuArchSrc, parser.ParseComments)
+		if err != nil {
+			return err
+		}
+		for _, decl := range f.Decls {
+			if d, ok := decl.(*ast.GenDecl); ok && d.Tok == token.IMPORT {
+				continue
+			}
+			out.Decls = append(out.Decls, decl)
+		}
+	}
+	for _, name := range h.order {
+		if h.needed.has(name) {
+			out.Decls = append(out.Decls, h.avail[name])
 		}
 	}
 	return nil
