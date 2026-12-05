@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	bulk_grow_test "github.com/ncruces/wasm2go/testdata/regression/bulk_grow"
+	dead_block_test "github.com/ncruces/wasm2go/testdata/regression/dead_block"
 	float_const_test "github.com/ncruces/wasm2go/testdata/regression/float_const"
 	loop_flush_test "github.com/ncruces/wasm2go/testdata/regression/loop_flush"
 	name_collision_test "github.com/ncruces/wasm2go/testdata/regression/name_collision"
@@ -249,5 +250,33 @@ func Test_regression_float_const(t *testing.T) {
 	}
 	if got := math.Float32bits(m.Xmin_neg0()); got != 0x80000000 {
 		t.Errorf("min_neg0() = %#08x, want 0x80000000 (-0.0)", got)
+	}
+}
+
+func Test_regression_dead_block(t *testing.T) {
+	m := dead_block_test.New()
+
+	mustTrap := func(name string, f func()) {
+		t.Helper()
+		defer func() {
+			if recover() == nil {
+				t.Errorf("%s: expected unreachable trap", name)
+			}
+		}()
+		f()
+	}
+
+	mustTrap("dead_block", func() { m.Xdead_block() })
+	mustTrap("dead_loop", func() { m.Xdead_loop() })
+	mustTrap("dead_if", func() { m.Xdead_if() })
+
+	if got := m.Xlive_outer_dead_inner(); got != 300 {
+		t.Errorf("live_outer_dead_inner() = %d, want 300", got)
+	}
+	if got := m.Xlive_if_dead_then(1); got != 30 {
+		t.Errorf("live_if_dead_then(1) = %d, want 30", got)
+	}
+	if got := m.Xlive_if_dead_then(0); got != 40 {
+		t.Errorf("live_if_dead_then(0) = %d, want 40", got)
 	}
 }
