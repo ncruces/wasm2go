@@ -306,8 +306,8 @@ func (fn *funcCompiler) popAddr(offset uint64) ast.Expr {
 
 	// Ensures wrap-around traps correctly.
 	if fn.memory.is64 {
-		fn.helpers.add("p64")
-		addr = convert(addr, "p64")
+		fn.helpers.add("ptr64")
+		addr = convert(addr, "ptr64")
 	} else if *unsafe || offset != 0 {
 		// Widen so inlined accesses share a type for bounds-check proofs.
 		addr = convert(addr, "uint32", "uint64")

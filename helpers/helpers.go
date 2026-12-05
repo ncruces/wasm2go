@@ -46,7 +46,7 @@ func f64n(x float64) float64 {
 // trap slice bounds checks.
 
 //go:nosplit
-func p64(x int64) uint64 { return uint64(x) >> (uint64(x) >> 63) }
+func ptr64(x int64) uint64 { return uint64(x) >> (uint64(x) >> 63) }
 
 // Detect signed integer overflow.
 // Folded away for constant y.
