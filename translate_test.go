@@ -2,7 +2,13 @@ package main
 
 import (
 	"bytes"
+	"encoding/binary"
+	"go/ast"
 	"go/format"
+	"go/importer"
+	"go/parser"
+	"go/token"
+	"go/types"
 	"html/template"
 	"io/fs"
 	"os"
@@ -80,6 +86,44 @@ func Test_translate_provided(t *testing.T) {
 				t.Fatal(err)
 			}
 		})
+	}
+}
+
+func Test_memory64_tempShadow(t *testing.T) {
+	sec := func(id byte, payload []byte) []byte {
+		b := append([]byte{id}, binary.AppendUvarint(nil, uint64(len(payload)))...)
+		return append(b, payload...)
+	}
+
+	// Function (param i64 i32) (result i32) with 65 selects (p0..p64) before i32.load.
+	body := []byte{0x00}
+	for range 65 {
+		body = append(body, 0x41, 0x01, 0x41, 0x02, 0x20, 0x01, 0x1b, 0x21, 0x01)
+	}
+	body = append(body, 0x20, 0x00, 0x28, 0x00, 0x00, 0x20, 0x01, 0x6a, 0x0b)
+	codeSec := append([]byte{0x01}, binary.AppendUvarint(nil, uint64(len(body)))...)
+	codeSec = append(codeSec, body...)
+
+	wasm := []byte{0x00, 'a', 's', 'm', 0x01, 0x00, 0x00, 0x00}
+	wasm = append(wasm, sec(1, []byte{0x01, 0x60, 0x02, 0x7e, 0x7f, 0x01, 0x7f})...)
+	wasm = append(wasm, sec(3, []byte{0x01, 0x00})...)
+	wasm = append(wasm, sec(5, []byte{0x01, 0x04, 0x01})...)
+	wasm = append(wasm, sec(7, []byte{0x01, 0x01, 'f', 0x00, 0x00})...)
+	wasm = append(wasm, sec(10, codeSec)...)
+
+	var out bytes.Buffer
+	if err := translate(bytes.NewReader(wasm), &out); err != nil {
+		t.Fatal(err)
+	}
+
+	fset := token.NewFileSet()
+	file, err := parser.ParseFile(fset, "mem64.go", out.Bytes(), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := types.Config{Importer: importer.Default()}
+	if _, err := cfg.Check("wasm2go", fset, []*ast.File{file}, nil); err != nil {
+		t.Fatalf("generated code does not typecheck: %v", err)
 	}
 }
 
