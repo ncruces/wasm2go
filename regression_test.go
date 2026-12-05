@@ -7,6 +7,7 @@ import (
 	"math"
 	"testing"
 
+	memory_test "github.com/ncruces/wasm2go/testdata/memory"
 	bulk_grow_test "github.com/ncruces/wasm2go/testdata/regression/bulk_grow"
 	float_const_test "github.com/ncruces/wasm2go/testdata/regression/float_const"
 	loop_flush_test "github.com/ncruces/wasm2go/testdata/regression/loop_flush"
@@ -249,5 +250,28 @@ func Test_regression_float_const(t *testing.T) {
 	}
 	if got := math.Float32bits(m.Xmin_neg0()); got != 0x80000000 {
 		t.Errorf("min_neg0() = %#08x, want 0x80000000 (-0.0)", got)
+	}
+}
+
+func Test_regression_exported_memory_grow(t *testing.T) {
+	m := memory_test.New()
+	mem := m.Xmemory()
+
+	// memory.wat declares (memory (export "memory") 1 100), so a larger
+	// importer max must not grow past 100 pages.
+	if got := mem.Grow(100, 65536); got != -1 {
+		t.Errorf("Grow(100, 65536) = %d, want -1", got)
+	}
+	if got := m.Xwasm_size(); got != 1 {
+		t.Errorf("wasm_size() = %d, want 1", got)
+	}
+	if got := mem.Grow(99, 65536); got != 1 {
+		t.Errorf("Grow(99, 65536) = %d, want 1", got)
+	}
+	if got := m.Xwasm_size(); got != 100 {
+		t.Errorf("wasm_size() = %d, want 100", got)
+	}
+	if got := mem.Grow(1, 65536); got != -1 {
+		t.Errorf("Grow(1, 65536) = %d, want -1", got)
 	}
 }

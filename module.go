@@ -434,8 +434,10 @@ func (t *translator) createMemoryTypes(exported bool) []ast.Decl {
 				Params:  &ast.FieldList{List: []*ast.Field{{Names: []*ast.Ident{newID("delta"), newID("max")}, Type: newID("int64")}}},
 				Results: &ast.FieldList{List: []*ast.Field{{Type: newID("int64")}}}},
 			Body: &ast.BlockStmt{List: []ast.Stmt{&ast.ReturnStmt{Results: []ast.Expr{&ast.CallExpr{
-				Fun:  newID(name),
-				Args: []ast.Expr{mem, newID("delta"), newID("max")}}}}}}})
+				Fun: newID(name),
+				Args: []ast.Expr{mem, newID("delta"), &ast.CallExpr{
+					Fun:  newID("min"),
+					Args: []ast.Expr{newID("max"), newID("maxMem")}}}}}}}}})
 
 		if t.memory.shared {
 			decls = append(decls, &ast.FuncDecl{

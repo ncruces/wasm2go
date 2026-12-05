@@ -39,7 +39,7 @@ func (m *wasmMemory) Slice() *[]byte {
 	return &m.memory
 }
 func (m *wasmMemory) Grow(delta, max int64) int64 {
-	return atomic_memory_grow(&m.memory, delta, max)
+	return atomic_memory_grow(&m.memory, delta, min(max, maxMem))
 }
 func (m *wasmMemory) Waiters() *sync.Map {
 	return m.waiters
