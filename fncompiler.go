@@ -46,6 +46,9 @@ type stackEntry struct {
 
 // Materializes all pending entryExpr and entryCond entries on the stack into temps.
 func (fn *funcCompiler) flush() {
+	if fn.blocks.top().unreachable {
+		return
+	}
 	for i := range fn.stack {
 		e := &fn.stack[i]
 		switch e.kind {
@@ -192,6 +195,9 @@ func (fn *funcCompiler) store(typ string, offset uint64) ast.Stmt {
 
 // Pushes expr (a literal, constant or materialized temporary) to the value stack.
 func (fn *funcCompiler) pushConst(expr ast.Expr) {
+	if fn.blocks.top().unreachable {
+		return
+	}
 	fn.stack.append(stackEntry{expr: expr, kind: entryConst})
 }
 
