@@ -1005,8 +1005,7 @@ func (t *translator) readDataSection() error {
 	var (
 		threshold  int64 = 64
 		lastActive int   = -1
-		lastDest   int64
-		lastSize   int64
+		maxEnd     int64
 		fileOffset int64
 	)
 
@@ -1019,6 +1018,9 @@ func (t *translator) readDataSection() error {
 		defer f.Close()
 		threshold = 4096
 		t.packages.add("embed")
+	}
+	if t.memory != nil && t.memory.imported {
+		threshold = 0
 	}
 
 	for i := range t.data {
@@ -1039,9 +1041,12 @@ func (t *translator) readDataSection() error {
 			}
 			t.data[i].offset = expr
 			if v, ok := islit(expr, "i32"); ok {
-				dest = v
+				dest = int64(uint32(v))
 			} else if v, ok := islit(expr, "i64"); ok {
 				dest = v
+			}
+			if dest < 0 {
+				threshold = 0
 			}
 		}
 
@@ -1052,7 +1057,7 @@ func (t *translator) readDataSection() error {
 		size := int64(numElems)
 
 		if dest >= 0 && lastActive >= 0 {
-			gap := dest - (lastDest + lastSize)
+			gap := dest - maxEnd
 			if 0 <= gap && gap < threshold {
 				if f == nil {
 					data := &t.data[lastActive]
@@ -1074,7 +1079,7 @@ func (t *translator) readDataSection() error {
 					t.dataExpr(lastActive).X.(*ast.SliceExpr).High.(*ast.BasicLit).Value = formatInt(fileOffset)
 				}
 				t.data[i].merged = true
-				lastSize += gap + size
+				maxEnd = dest + size
 				continue
 			}
 		}
@@ -1096,9 +1101,8 @@ func (t *translator) readDataSection() error {
 			fileOffset += size
 		}
 
-		if dest >= 0 {
-			lastDest = dest
-			lastSize = size
+		if dest >= 0 && dest+size >= maxEnd {
+			maxEnd = dest + size
 			lastActive = i
 		} else {
 			lastActive = -1
