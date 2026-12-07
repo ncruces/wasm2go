@@ -23,6 +23,29 @@ import (
 	store_grow_test "github.com/ncruces/wasm2go/testdata/regression/store_grow"
 )
 
+func Test_regression_exported_memory_grow(t *testing.T) {
+	m := memory_test.New()
+	mem := m.Xmemory()
+
+	// memory.wat declares (memory (export "memory") 1 100), so a larger
+	// importer max must not grow past 100 pages.
+	if got := mem.Grow(100, 65536); got != -1 {
+		t.Errorf("Grow(100, 65536) = %d, want -1", got)
+	}
+	if got := m.Xwasm_size(); got != 1 {
+		t.Errorf("wasm_size() = %d, want 1", got)
+	}
+	if got := mem.Grow(99, 65536); got != 1 {
+		t.Errorf("Grow(99, 65536) = %d, want 1", got)
+	}
+	if got := m.Xwasm_size(); got != 100 {
+		t.Errorf("wasm_size() = %d, want 100", got)
+	}
+	if got := mem.Grow(1, 65536); got != -1 {
+		t.Errorf("Grow(1, 65536) = %d, want -1", got)
+	}
+}
+
 func Test_regression_bulk_grow(t *testing.T) {
 	mustTrap := func(name string, f func()) {
 		t.Helper()
@@ -366,28 +389,5 @@ func Test_regression_store_grow(t *testing.T) {
 	}
 	if got := m.Xsize(); got != 3 {
 		t.Errorf("size = %d, want 3", got)
-	}
-}
-
-func Test_regression_exported_memory_grow(t *testing.T) {
-	m := memory_test.New()
-	mem := m.Xmemory()
-
-	// memory.wat declares (memory (export "memory") 1 100), so a larger
-	// importer max must not grow past 100 pages.
-	if got := mem.Grow(100, 65536); got != -1 {
-		t.Errorf("Grow(100, 65536) = %d, want -1", got)
-	}
-	if got := m.Xwasm_size(); got != 1 {
-		t.Errorf("wasm_size() = %d, want 1", got)
-	}
-	if got := mem.Grow(99, 65536); got != 1 {
-		t.Errorf("Grow(99, 65536) = %d, want 1", got)
-	}
-	if got := m.Xwasm_size(); got != 100 {
-		t.Errorf("wasm_size() = %d, want 100", got)
-	}
-	if got := mem.Grow(1, 65536); got != -1 {
-		t.Errorf("Grow(1, 65536) = %d, want -1", got)
 	}
 }
