@@ -94,6 +94,7 @@ jobs:
         go test ./internal/...
 
   test-other:
+    if: github.event_name != 'pull_request'
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:

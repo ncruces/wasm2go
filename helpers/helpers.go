@@ -18,24 +18,17 @@ func i32(x int32) int32 { return x }
 //go:nosplit
 func i64(x int64) int64 { return x }
 
-//go:nosplit
-func f32(x float32) float32 { return x }
-
-//go:nosplit
-func f64(x float64) float64 { return x }
-
 // Prevent constant folding/propagation,
-// ensuring correct NaN handling.
-// Only used with nanbox.
+// ensuring IEEE-754 and NaN handling.
 
 //go:nosplit
-func f32n(x float32) float32 {
+func f32(x float32) float32 {
 	runtime.KeepAlive(&x)
 	return x
 }
 
 //go:nosplit
-func f64n(x float64) float64 {
+func f64(x float64) float64 {
 	runtime.KeepAlive(&x)
 	return x
 }

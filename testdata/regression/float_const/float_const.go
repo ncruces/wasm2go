@@ -2,6 +2,8 @@
 
 package wasm2go
 
+import "runtime"
+
 type Module struct {
 }
 
@@ -50,7 +52,13 @@ func (m *Module) Xmin_neg0() float32 {
 }
 
 //go:nosplit
-func f32(x float32) float32 { return x }
+func f32(x float32) float32 {
+	runtime.KeepAlive(&x)
+	return x
+}
 
 //go:nosplit
-func f64(x float64) float64 { return x }
+func f64(x float64) float64 {
+	runtime.KeepAlive(&x)
+	return x
+}

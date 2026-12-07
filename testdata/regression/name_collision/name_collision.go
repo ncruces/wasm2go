@@ -12,7 +12,7 @@ func New(v0 Xenv) *Module {
 	m := new(Module)
 	m._env = v0
 	m.t0 = make([]any, 1)
-	m.g0 = i32(10)
+	m.g0 = int32(10)
 	if i, ok := any(v0).(interface {
 		Init(any)
 	}); ok {
@@ -35,10 +35,10 @@ func (m *Module) fn1() int32 {
 }
 func (m *Module) fn2() int32 {
 	t0 := m.fn1()
-	return t0 + i32(1)
+	return t0 + int32(1)
 }
 func fn3() int32 {
-	return i32(2)
+	return int32(2)
 }
 func (m *Module) _a_b_p4kuod() int32 {
 	t0 := m.fn2()
@@ -47,13 +47,10 @@ func (m *Module) _a_b_p4kuod() int32 {
 }
 func (m *Module) fn5() int32 {
 	t0 := m._a_b_p4kuod()
-	return t0 + i32(4)
+	return t0 + int32(4)
 }
 func (m *Module) Xtest() int32 {
 	t0 := m.fn5()
 	t1 := int32(len(m.t0))
 	return t0 + t1
 }
-
-//go:nosplit
-func i32(x int32) int32 { return x }
