@@ -39,6 +39,8 @@ func TestUnwrapLiterals(t *testing.T) {
 				v0 = i32(0) - v0
 				v0 = int32(uint32(v0) % uint32(i32(2)))
 				v1 = float64(v1 * f64(0.5))
+				v1 = min(v1, f64(0.5))
+				v1 = max(f64(0.5), v1)
 				_ = v1
 				return v0
 			}`,
@@ -47,6 +49,8 @@ func TestUnwrapLiterals(t *testing.T) {
 				v0 = int32(0) - v0
 				v0 = int32(uint32(v0) % uint32(2))
 				v1 = float64(v1 * float64(0.5))
+				v1 = min(v1, float64(0.5))
+				v1 = max(float64(0.5), v1)
 				_ = v1
 				return v0
 			}`,
@@ -119,23 +123,19 @@ func TestUnwrapLiterals(t *testing.T) {
 			}`,
 		},
 		{
-			name:   "nanbox preserves 0, 1, -1 floats",
+			name:   "nanbox preserves all floats",
 			nanbox: true,
-			src: `func f(v0 float32, v1 float64) {
+			src: `func f(v0 float32, v1 float64, v2 int32) {
 				v0 = float32(v0 + f32(0))
-				v0 = float32(v0 * f32(1))
-				v0 = float32(v0 * f32(-1))
 				v0 = float32(v0 * f32(2.5))
-				v1 = float64(v1 + f64(0))
 				v1 = float64(v1 * f64(0.5))
+				v2 = v2 + i32(1)
 			}`,
-			want: `func f(v0 float32, v1 float64) {
+			want: `func f(v0 float32, v1 float64, v2 int32) {
 				v0 = float32(v0 + f32(0))
-				v0 = float32(v0 * f32(1))
-				v0 = float32(v0 * f32(-1))
-				v0 = float32(v0 * float32(2.5))
-				v1 = float64(v1 + f64(0))
-				v1 = float64(v1 * float64(0.5))
+				v0 = float32(v0 * f32(2.5))
+				v1 = float64(v1 * f64(0.5))
+				v2 = v2 + int32(1)
 			}`,
 		},
 	}

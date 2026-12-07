@@ -9,8 +9,8 @@ import (
 
 // UnwrapLiterals replaces i32/i64/f32/f64 helper calls with typed Go constants
 // in contexts where Go cannot constant-fold them or reject them at compile time.
-// When nanbox is true, float literals 0, 1, and -1 stay wrapped so Go's SSA
-// backend cannot fold away NaN-canonicalizing operations.
+// When nanbox is true, float literals stay wrapped so Go's SSA backend cannot
+// fold float constants into identity operands and skip NaN canonicalization.
 func UnwrapLiterals(n ast.Node, nanbox bool) {
 	ast.Inspect(n, func(node ast.Node) bool {
 		switch n := node.(type) {
@@ -26,6 +26,13 @@ func UnwrapLiterals(n ast.Node, nanbox bool) {
 			if isRuntimeCall(n.Fun) {
 				for i, arg := range n.Args {
 					n.Args[i] = unwrapLiteral(arg, true, nanbox)
+				}
+			} else if id, ok := n.Fun.(*ast.Ident); ok && (id.Name == "min" || id.Name == "max") && len(n.Args) == 2 {
+				if isRuntime(n.Args[0]) {
+					n.Args[1] = unwrapLiteral(n.Args[1], true, nanbox)
+				}
+				if isRuntime(n.Args[1]) {
+					n.Args[0] = unwrapLiteral(n.Args[0], true, nanbox)
 				}
 			}
 		case *ast.BinaryExpr:
@@ -96,11 +103,11 @@ func matchHelper(expr ast.Expr, nanbox bool) (src, dst string, arg ast.Expr, val
 			return "i64", "int64", call.Args[0], val, neg, true
 		}
 	case "f32":
-		if !nanbox || !isNanboxFloat(val) {
+		if !nanbox {
 			return "f32", "float32", call.Args[0], val, neg, true
 		}
 	case "f64":
-		if !nanbox || !isNanboxFloat(val) {
+		if !nanbox {
 			return "f64", "float64", call.Args[0], val, neg, true
 		}
 	}
@@ -162,11 +169,6 @@ func matchLit(expr ast.Expr) (kind token.Token, val string, neg, ok bool) {
 func isZeroInt(val string) bool {
 	v, err := strconv.ParseInt(val, 0, 64)
 	return err == nil && v == 0
-}
-
-func isNanboxFloat(val string) bool {
-	f, err := strconv.ParseFloat(val, 64)
-	return err != nil || f == 0 || f == 1 || f == -1
 }
 
 // isRuntime reports whether expr is guaranteed to be a non-constant runtime value.
