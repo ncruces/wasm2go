@@ -17,7 +17,7 @@ import (
 // However, uint64 addresses present the risk of overflow.
 //
 // As such, these functions assume that adding a small constant to
-// an uint64 addresse cannot cause it to overflow.
+// an uint64 address cannot cause it to overflow.
 //
 // To ensure this is the case, callers must wrap arbitrary int64
 // addresses with the ptr64 helper before adding any constant offset.
