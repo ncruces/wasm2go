@@ -28,9 +28,11 @@ int vsnprintf(char* restrict, size_t, const char* restrict, va_list);
 int putchar(int);
 int puts(const char*);
 
+FILE* fdopen(int, const char*);
 FILE* fopen(const char*, const char*);
 int fclose(FILE*);
 int fputc(int, FILE*);
+int fputs(const char* restrict, FILE* restrict);
 size_t fread(void* restrict, size_t, size_t, FILE* restrict);
 size_t fwrite(const void* restrict, size_t, size_t, FILE* restrict);
 int fseek(FILE*, long, int);

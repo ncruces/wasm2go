@@ -3,6 +3,8 @@
 #include <stddef.h>
 #include <sys/types.h>
 
+#define CLOCKS_PER_SEC 1000000L
+
 struct tm {
   int tm_sec;
   int tm_min;
@@ -18,6 +20,7 @@ struct tm {
   const char* tm_zone;
 };
 
+clock_t clock(void);
 time_t time(time_t*);
 struct tm* gmtime_r(const time_t*, struct tm*);
 struct tm* localtime_r(const time_t*, struct tm*);
