@@ -274,12 +274,6 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 			fn.blocks.pop()
 			parent := fn.blocks.top()
 
-			// Push the results again, for the parent block.
-			// The variables never change again.
-			for _, r := range blk.results {
-				fn.pushConst(r)
-			}
-
 			// Add the label if requested.
 			if blk.label != nil {
 				if blk.loopPos != 0 {
@@ -304,6 +298,12 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 			parent.unreachable = blk.unreachable &&
 				(blk.loopPos != 0 || blk.label == nil &&
 					(blk.ifStmt == nil || blk.ifreachable))
+
+			// Push the results again, for the parent block.
+			// The variables never change again.
+			for _, r := range blk.results {
+				fn.pushConst(r)
+			}
 
 		case 0x0c: // br
 			n, err := readLEB128(t.in)
