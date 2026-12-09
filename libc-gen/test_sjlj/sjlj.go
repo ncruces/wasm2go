@@ -22,9 +22,9 @@ func New() *Module {
 	m.t0 = make([]any, 2)
 	m.memory = make([]byte, 0x20000)
 	m.elements = [][]any{{m._emscripten_longjmp}}
-	table_init(m.t0, m.elements[0], i32(1), 0, len(m.elements[0]))
+	table_init(m.t0, m.elements[0], int32(1), 0, len(m.elements[0]))
 	m.elements[0] = nil
-	m.___stack_pointer = i32(65536)
+	m.___stack_pointer = int32(65536)
 	return m
 }
 
@@ -42,61 +42,64 @@ func (m *wasmMemory) Slice() *[]byte {
 	return &m.memory
 }
 func (m *wasmMemory) Grow(delta, max int64) int64 {
-	return memory_grow(&m.memory, delta, max)
+	return memory_grow(&m.memory, delta, min(max, maxMem))
 }
 func (m *Module) Xtest() int32 {
 	var v0, v1, v2 int32
 	t0 := m.___stack_pointer
-	v1 = t0 - i32(16)
+	v1 = t0 - int32(16)
 	m.___stack_pointer = v1
-	store32(m.memory, uint64(uint32(i32(65540))), uint32(i32(1)))
-	store32(m.memory, uint64(uint32(i32(65536))), uint32(v1+i32(12)))
+	mem := m.memory
+	store32(mem, uint64(65540), uint32(1))
+	store32(mem, uint64(65536), uint32(v1+int32(12)))
 l2:
 	if v0 == 0 {
-		store32(m.memory, uint64(uint32(i32(65544))), uint32(i32(0)))
-		m._invoke_vii(i32(1), i32(65536), i32(42))
-		t1 := int32(load32(m.memory, uint64(uint32(i32(65544)))))
+		store32(mem, uint64(65544), uint32(0))
+		m._invoke_vii(int32(1), int32(65536), int32(42))
+		mem = m.memory
+		t1 := int32(load32(mem, uint64(65544)))
 		v0 = t1
-		store32(m.memory, uint64(uint32(i32(65544))), uint32(i32(0)))
+		store32(mem, uint64(65544), uint32(0))
 		{
 			if v0 == 0 {
 				goto l0
 			}
-			t2 := int32(load32(m.memory, uint64(uint32(i32(65548)))))
+			t2 := int32(load32(mem, uint64(65548)))
 			v2 = t2
 			if v2 == 0 {
 				goto l0
 			}
-			t3 := int32(load32(m.memory, uint64(uint32(v0))))
+			t3 := int32(load32(mem, uint64(uint32(v0))))
 			var p4 int32
-			if t3 == v1+i32(12) {
-				t5 := int32(load32(m.memory, uint64(uint32(v0))+4))
+			if t3 == v1+int32(12) {
+				t5 := int32(load32(mem, uint64(uint32(v0))+4))
 				p4 = t5
 			} else {
-				p4 = i32(0)
+				p4 = int32(0)
 			}
 			if p4 == 0 {
 				m._emscripten_longjmp(v0, v2)
 				panic("unreachable")
 			}
-			store32(m.memory, uint64(uint32(i32(65552))), uint32(v2))
+			store32(mem, uint64(65552), uint32(v2))
 		}
 	l0:
-		t6 := int32(load32(m.memory, uint64(uint32(i32(65552)))))
+		t6 := int32(load32(mem, uint64(65552)))
 		v0 = t6
 		goto l2
 	}
-	m.___stack_pointer = v1 + i32(16)
+	m.___stack_pointer = v1 + int32(16)
 	return v0
 }
 func (m *Module) _emscripten_longjmp(v0, v1 int32) {
-	store32(m.memory, uint64(uint32(i32(65544))), uint32(v0))
+	mem := m.memory
+	store32(mem, uint64(65544), uint32(v0))
 	p0 := v1
-	if uint32(v1) <= uint32(i32(1)) {
-		p0 = i32(1)
+	if uint32(v1) <= uint32(1) {
+		p0 = int32(1)
 	}
-	store32(m.memory, uint64(uint32(i32(65548))), uint32(p0))
-	m.__throw_longjmp()
+	store32(mem, uint64(65548), uint32(p0))
+	__throw_longjmp()
 }
 func (m *Module) X__indirect_function_table() *[]any {
 	return &m.t0
@@ -131,14 +134,16 @@ const (
 		runtime.GOARCH == "mips64le" || runtime.GOARCH == "mips64p32le" ||
 		runtime.GOARCH == "nios2" || runtime.GOARCH == "ppc64le" ||
 		runtime.GOARCH == "riscv" || runtime.GOARCH == "riscv64" ||
-		runtime.GOARCH == "sh" || runtime.GOARCH == "wasm"
+		runtime.GOARCH == "sh" || runtime.GOARCH == "wasm" ||
+		runtime.GOARCH == "wasm32"
 
 	// go.dev/src/cmd/compile/internal/ssa/config.go
 	unalignedOK = false ||
 		runtime.GOARCH == "386" || runtime.GOARCH == "amd64" ||
 		runtime.GOARCH == "arm64" || runtime.GOARCH == "loong64" ||
 		runtime.GOARCH == "ppc64" || runtime.GOARCH == "ppc64le" ||
-		runtime.GOARCH == "s390x" || runtime.GOARCH == "wasm"
+		runtime.GOARCH == "s390x" || runtime.GOARCH == "wasm" ||
+		runtime.GOARCH == "wasm32"
 )
 
 //go:nosplit
@@ -168,9 +173,6 @@ func store32[T uint32 | uint64](mem []byte, addr T, val uint32) {
 	_ = mem[uint64(addr)+3]
 	*(*uint32)(unsafe.Add(unsafe.Pointer(unsafe.SliceData(mem)), uintptr(addr))) = val
 }
-
-//go:nosplit
-func i32(x int32) int32 { return x }
 
 func memory_grow(mem *[]byte, delta, max int64) int64 {
 	buf := *mem

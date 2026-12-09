@@ -18,7 +18,7 @@ type Module struct {
 func New() *Module {
 	m := new(Module)
 	m.memory = make([]byte, 0x20000)
-	m.___stack_pointer = i32(65536)
+	m.___stack_pointer = int32(65536)
 	return m
 }
 
@@ -36,16 +36,16 @@ func (m *wasmMemory) Slice() *[]byte {
 	return &m.memory
 }
 func (m *wasmMemory) Grow(delta, max int64) int64 {
-	return memory_grow(&m.memory, delta, max)
+	return memory_grow(&m.memory, delta, min(max, maxMem))
 }
 func (m *Module) Xfree(v0 int32) {
 	if v0 != 0 {
-		if v0&i32(15) != 0 {
+		if v0&int32(15) != 0 {
 			goto l0
 		}
-		v0 = v0 - i32(4)
+		v0 = v0 - int32(4)
 		t0 := int32(load32(m.memory, uint64(uint32(v0))))
-		if t0&i32(1) != 0 {
+		if t0&int32(1) != 0 {
 			goto l0
 		}
 		m._tlsf_block_free(v0)
@@ -57,184 +57,196 @@ l0:
 func (m *Module) _tlsf_block_free(v0 int32) {
 	var v1, v2, v3, v4, v5 int32
 	t0 := m.___stack_pointer
-	v4 = t0 - i32(16)
+	v4 = t0 - int32(16)
 	m.___stack_pointer = v4
-	t1 := int32(load32(m.memory, uint64(uint32(v0))))
+	mem := m.memory
+	t1 := int32(load32(mem, uint64(uint32(v0))))
 	t2 := v0
 	v2 = t1
-	v3 = t2 + v2&i32(-16)
-	t3 := int32(load32(m.memory, uint64(uint32(v3))))
-	if t3&i32(1) != 0 {
+	v3 = t2 + v2&int32(-16)
+	t3 := int32(load32(mem, uint64(uint32(v3))))
+	if t3&int32(1) != 0 {
 		m._tlsf_remove_free_block(v3)
-		t4 := int32(load32(m.memory, uint64(uint32(v3))))
-		t5 := int32(load32(m.memory, uint64(uint32(v0))))
-		t6 := t4 & i32(-16)
+		mem = m.memory
+		t4 := int32(load32(mem, uint64(uint32(v3))))
+		t5 := int32(load32(mem, uint64(uint32(v0))))
+		t6 := t4 & int32(-16)
 		v2 = t5
-		v1 = t6 + v2&i32(-16)
+		v1 = t6 + v2&int32(-16)
 		t7 := v0
-		v2 = v1 | v2&i32(15)
-		store32(m.memory, uint64(uint32(t7)), uint32(v2))
+		v2 = v1 | v2&int32(15)
+		store32(mem, uint64(uint32(t7)), uint32(v2))
 		v3 = v0 + v1
 	}
 	{
-		if v2&i32(2) == 0 {
+		if v2&int32(2) == 0 {
 			v1 = v0
 			goto l0
 		}
-		t8 := int32(load32(m.memory, uint64(uint32(v0-i32(4)))))
+		t8 := int32(load32(mem, uint64(uint32(v0-int32(4)))))
 		v1 = v0 - t8
 		m._tlsf_remove_free_block(v1)
-		t9 := int32(load32(m.memory, uint64(uint32(v0))))
-		t10 := int32(load32(m.memory, uint64(uint32(v1))))
+		mem = m.memory
+		t9 := int32(load32(mem, uint64(uint32(v0))))
+		t10 := int32(load32(mem, uint64(uint32(v1))))
 		t11 := v1
-		t12 := t9 & i32(-16)
+		t12 := t9 & int32(-16)
 		v0 = t10
-		v2 = t12 + v0&i32(-16) | v0&i32(15)
-		store32(m.memory, uint64(uint32(t11)), uint32(v2))
+		v2 = t12 + v0&int32(-16) | v0&int32(15)
+		store32(mem, uint64(uint32(t11)), uint32(v2))
 	}
 l0:
-	store32(m.memory, uint64(uint32(v1)), uint32(v2|i32(1)))
-	v0 = v2 & i32(-16)
-	store32(m.memory, uint64(uint32(v0+v1-i32(4))), uint32(v0))
-	t13 := int32(load32(m.memory, uint64(uint32(v3))))
-	store32(m.memory, uint64(uint32(v3)), uint32(t13|i32(2)))
-	t14 := int32(load32(m.memory, uint64(uint32(v1))))
-	m._tlsf_mapping(t14&i32(-16), i32(1), v4+i32(12), v4+i32(8))
-	t15 := int32(load32(m.memory, uint64(uint32(v4))+12))
+	store32(mem, uint64(uint32(v1)), uint32(v2|int32(1)))
+	v0 = v2 & int32(-16)
+	store32(mem, uint64(uint32(v0+v1-int32(4))), uint32(v0))
+	t13 := int32(load32(mem, uint64(uint32(v3))))
+	store32(mem, uint64(uint32(v3)), uint32(t13|int32(2)))
+	t14 := int32(load32(mem, uint64(uint32(v1))))
+	m._tlsf_mapping(t14&int32(-16), int32(1), v4+int32(12), v4+int32(8))
+	mem = m.memory
+	t15 := int32(load32(mem, uint64(uint32(v4))+12))
 	v2 = t15
-	t16 := int32(load32(m.memory, uint64(uint32(v4))+8))
+	t16 := int32(load32(mem, uint64(uint32(v4))+8))
 	t17 := v2 << 6
 	v3 = t16
-	v5 = t17 + v3<<2 + i32(65640)
-	t18 := int32(load32(m.memory, uint64(uint32(v5))))
+	v5 = t17 + v3<<2 + int32(65640)
+	t18 := int32(load32(mem, uint64(uint32(v5))))
 	v0 = t18
-	store32(m.memory, uint64(uint32(v1))+8, uint32(i32(0)))
-	store32(m.memory, uint64(uint32(v1))+4, uint32(v0))
-	store32(m.memory, uint64(uint32(v5)), uint32(v1))
+	store32(mem, uint64(uint32(v1))+8, uint32(0))
+	store32(mem, uint64(uint32(v1))+4, uint32(v0))
+	store32(mem, uint64(uint32(v5)), uint32(v1))
 	if v0 != 0 {
-		store32(m.memory, uint64(uint32(v0))+8, uint32(v1))
+		store32(mem, uint64(uint32(v0))+8, uint32(v1))
 	}
-	t19 := int32(load32(m.memory, uint64(uint32(i32(65536)))))
-	store32(m.memory, uint64(uint32(i32(65536))), uint32(t19|i32_shl(i32(1), v2)))
-	v0 = v2<<2 + i32(65540)
-	t20 := int32(load32(m.memory, uint64(uint32(v0))))
-	store32(m.memory, uint64(uint32(v0)), uint32(t20|i32_shl(i32(1), v3)))
-	m.___stack_pointer = v4 + i32(16)
+	t19 := int32(load32(mem, uint64(65536)))
+	store32(mem, uint64(65536), uint32(t19|i32_shl(int32(1), v2)))
+	v0 = v2<<2 + int32(65540)
+	t20 := int32(load32(mem, uint64(uint32(v0))))
+	store32(mem, uint64(uint32(v0)), uint32(t20|i32_shl(int32(1), v3)))
+	m.___stack_pointer = v4 + int32(16)
 }
 func (m *Module) _tlsf_remove_free_block(v0 int32) {
 	var v1, v2, v3 int32
 	t0 := m.___stack_pointer
-	v2 = t0 - i32(16)
+	v2 = t0 - int32(16)
 	m.___stack_pointer = v2
-	t1 := int32(load32(m.memory, uint64(uint32(v0))))
-	m._tlsf_mapping(t1&i32(-16), i32(1), v2+i32(12), v2+i32(8))
-	t2 := int32(load32(m.memory, uint64(uint32(v0))+8))
+	mem := m.memory
+	t1 := int32(load32(mem, uint64(uint32(v0))))
+	m._tlsf_mapping(t1&int32(-16), int32(1), v2+int32(12), v2+int32(8))
+	mem = m.memory
+	t2 := int32(load32(mem, uint64(uint32(v0))+8))
 	v1 = t2
-	t3 := int32(load32(m.memory, uint64(uint32(v0))+4))
+	t3 := int32(load32(mem, uint64(uint32(v0))+4))
 	v0 = t3
 	if v0 != 0 {
-		store32(m.memory, uint64(uint32(v0))+8, uint32(v1))
+		store32(mem, uint64(uint32(v0))+8, uint32(v1))
 	}
 	{
 		if v1 != 0 {
-			store32(m.memory, uint64(uint32(v1))+4, uint32(v0))
+			store32(mem, uint64(uint32(v1))+4, uint32(v0))
 			goto l0
 		}
-		t4 := int32(load32(m.memory, uint64(uint32(v2))+12))
+		t4 := int32(load32(mem, uint64(uint32(v2))+12))
 		v3 = t4
-		t5 := int32(load32(m.memory, uint64(uint32(v2))+8))
+		t5 := int32(load32(mem, uint64(uint32(v2))+8))
 		t6 := v3 << 6
 		v1 = t5
-		store32(m.memory, uint64(uint32(t6+v1<<2+i32(65640))), uint32(v0))
+		store32(mem, uint64(uint32(t6+v1<<2+int32(65640))), uint32(v0))
 		if v0 != 0 {
 			goto l0
 		}
-		v0 = v3<<2 + i32(65540)
-		t7 := int32(load32(m.memory, uint64(uint32(v0))))
-		v1 = t7 & i32_rotl(i32(-2), v1)
-		store32(m.memory, uint64(uint32(v0)), uint32(v1))
+		v0 = v3<<2 + int32(65540)
+		t7 := int32(load32(mem, uint64(uint32(v0))))
+		v1 = t7 & i32_rotl(int32(-2), v1)
+		store32(mem, uint64(uint32(v0)), uint32(v1))
 		if v1 != 0 {
 			goto l0
 		}
-		t8 := int32(load32(m.memory, uint64(uint32(i32(65536)))))
-		store32(m.memory, uint64(uint32(i32(65536))), uint32(t8&i32_rotl(i32(-2), v3)))
+		t8 := int32(load32(mem, uint64(65536)))
+		store32(mem, uint64(65536), uint32(t8&i32_rotl(int32(-2), v3)))
 	}
 l0:
-	m.___stack_pointer = v2 + i32(16)
+	m.___stack_pointer = v2 + int32(16)
 }
 func (m *Module) Xmalloc(v0 int32) int32 {
 	var v1, v2, v3, v4 int32
+	mem := m.memory
 	{
-		if v0 <= i32(0) {
+		if v0 <= int32(0) {
 			goto l0
 		}
-		v2 = (v0 + i32(19)) & i32(-16)
+		v2 = (v0 + int32(19)) & int32(-16)
 		t0 := m._tlsf_find_free_block(v2)
+		mem = m.memory
 		v1 = t0
 		if v1 == 0 {
 			var p1 int32
-			if uint32(v0) >= uint32(i32(237)) {
+			if uint32(v0) >= uint32(237) {
 				v0 = int32(bits.LeadingZeros32(uint32(v2)))
-				p1 = (i32_shr_u(i32(0x7ffffff), v0) + v2) & i32_shr_s(i32(-0x8000000), v0)
+				p1 = (i32_shr_u(int32(0x7ffffff), v0) + v2) & i32_shr_s(int32(-0x8000000), v0)
 			} else {
 				p1 = v2
 			}
-			v1 = int32(uint32(p1+i32(65555)) >> 16)
+			v1 = int32(uint32(p1+int32(65555)) >> 16)
 			t2 := int32(memory_grow(&m.memory, int64(v1), maxMem))
+			mem = m.memory
 			v0 = t2
-			if v0 == i32(-1) {
+			if v0 == int32(-1) {
 				goto l0
 			}
 			v1 = (v0 + v1) << 16
 			t3 := v1
 			v0 = v0 << 16
-			t4 := int32(load32(m.memory, uint64(uint32(i32(67240)))))
+			t4 := int32(load32(mem, uint64(67240)))
 			var p5 int32
 			if v0 == t4 {
 				p5 = 1
 			}
 			v3 = p5
-			p6 := i32(12)
+			p6 := int32(12)
 			if v3 != 0 {
-				p6 = i32(-4)
+				p6 = int32(-4)
 			}
 			v0 = p6 + v0
-			if t3-v0 >= i32(20) {
-				v4 = v1 - i32(4)
-				store32(m.memory, uint64(uint32(v4)), uint32(i32(0)))
+			if t3-v0 >= int32(20) {
+				v4 = v1 - int32(4)
+				store32(mem, uint64(uint32(v4)), uint32(0))
 				t8 := v0
 				var p7 int32
 				if v3 != 0 {
-					t9 := int32(load32(m.memory, uint64(uint32(v0))))
-					p7 = t9 & i32(15)
+					t9 := int32(load32(mem, uint64(uint32(v0))))
+					p7 = t9 & int32(15)
 				} else {
-					p7 = i32(0)
+					p7 = int32(0)
 				}
-				store32(m.memory, uint64(uint32(t8)), uint32(p7|(v4-v0)))
+				store32(mem, uint64(uint32(t8)), uint32(p7|(v4-v0)))
 				m._tlsf_block_free(v0)
-				store32(m.memory, uint64(uint32(i32(67240))), uint32(v1))
+				mem = m.memory
+				store32(mem, uint64(67240), uint32(v1))
 			}
 			t10 := m._tlsf_find_free_block(v2)
+			mem = m.memory
 			v1 = t10
 			if v1 == 0 {
 				goto l1
 			}
 		}
 		m._tlsf_remove_free_block(v1)
-		t11 := int32(load32(m.memory, uint64(uint32(v1))))
+		mem = m.memory
+		t11 := int32(load32(mem, uint64(uint32(v1))))
 		t12 := v1
 		v0 = t11
-		store32(m.memory, uint64(uint32(t12)), uint32(v0&i32(-2)))
-		v0 = v1 + v0&i32(-16)
-		t13 := int32(load32(m.memory, uint64(uint32(v0))))
-		store32(m.memory, uint64(uint32(v0)), uint32(t13&i32(-3)))
+		store32(mem, uint64(uint32(t12)), uint32(v0&int32(-2)))
+		v0 = v1 + v0&int32(-16)
+		t13 := int32(load32(mem, uint64(uint32(v0))))
+		store32(mem, uint64(uint32(v0)), uint32(t13&int32(-3)))
 		t14 := m._tlsf_block_split(v1, v2)
 		v0 = t14
 		if v0 != 0 {
 			m._tlsf_block_free(v0)
 		}
-		v3 = v1 + i32(4)
-		if v3&i32(15) != 0 {
+		v3 = v1 + int32(4)
+		if v3&int32(15) != 0 {
 			goto l1
 		}
 	}
@@ -246,81 +258,84 @@ l1:
 func (m *Module) _tlsf_find_free_block(v0 int32) int32 {
 	var v1, v2, v3 int32
 	t0 := m.___stack_pointer
-	v1 = t0 - i32(16)
+	v1 = t0 - int32(16)
 	m.___stack_pointer = v1
-	m._tlsf_mapping(v0, i32(0), v1+i32(12), v1+i32(8))
+	m._tlsf_mapping(v0, int32(0), v1+int32(12), v1+int32(8))
+	mem := m.memory
 	{
-		t1 := int32(load32(m.memory, uint64(uint32(v1))+12))
+		t1 := int32(load32(mem, uint64(uint32(v1))+12))
 		v0 = t1
-		t2 := int32(load32(m.memory, uint64(uint32(v0<<2+i32(65540)))))
-		t3 := int32(load32(m.memory, uint64(uint32(v1))+8))
-		v2 = t2 & i32_shl(i32(-1), t3)
+		t2 := int32(load32(mem, uint64(uint32(v0<<2+int32(65540)))))
+		t3 := int32(load32(mem, uint64(uint32(v1))+8))
+		v2 = t2 & i32_shl(int32(-1), t3)
 		if v2 == 0 {
-			t4 := int32(load32(m.memory, uint64(uint32(i32(65536)))))
-			v0 = t4 & i32_shl(i32(-1), v0+i32(1))
+			t4 := int32(load32(mem, uint64(65536)))
+			v0 = t4 & i32_shl(int32(-1), v0+int32(1))
 			if v0 == 0 {
 				goto l0
 			}
 			v0 = int32(bits.TrailingZeros32(uint32(v0)))
-			t5 := int32(load32(m.memory, uint64(uint32(v0<<2))+65540))
+			t5 := int32(load32(mem, uint64(uint32(v0<<2))+65540))
 			v2 = t5
 		}
-		t6 := int32(load32(m.memory, uint64(uint32(v0<<6+int32(bits.TrailingZeros32(uint32(v2)))<<2+i32(65640)))))
+		t6 := int32(load32(mem, uint64(uint32(v0<<6+int32(bits.TrailingZeros32(uint32(v2)))<<2+int32(65640)))))
 		v3 = t6
 	}
 l0:
-	m.___stack_pointer = v1 + i32(16)
+	m.___stack_pointer = v1 + int32(16)
 	return v3
 }
 func (m *Module) _tlsf_block_split(v0, v1 int32) int32 {
 	var v2, v3, v4 int32
+	mem := m.memory
 	{
-		t0 := int32(load32(m.memory, uint64(uint32(v0))))
+		t0 := int32(load32(mem, uint64(uint32(v0))))
 		v2 = t0
-		v3 = v2&i32(-16) - v1
-		if uint32(v3) >= uint32(i32(16)) {
-			if v1&i32(15) != 0 {
+		v3 = v2&int32(-16) - v1
+		if uint32(v3) >= uint32(16) {
+			if v1&int32(15) != 0 {
 				panic("unreachable")
 			}
-			store32(m.memory, uint64(uint32(v0)), uint32(v2&i32(15)|v1))
+			store32(mem, uint64(uint32(v0)), uint32(v2&int32(15)|v1))
 			v4 = v0 + v1
-			store32(m.memory, uint64(uint32(v4)), uint32(v3))
+			store32(mem, uint64(uint32(v4)), uint32(v3))
 		}
 		return v4
 	}
 }
 func (m *Module) _tlsf_mapping(v0, v1, v2, v3 int32) {
 	var v4, v5 int32
+	mem := m.memory
 	{
-		if uint32(v0) <= uint32(i32(255)) {
-			if v0&i32(15) != 0 {
+		if uint32(v0) <= uint32(255) {
+			if v0&int32(15) != 0 {
 				panic("unreachable")
 			}
-			store32(m.memory, uint64(uint32(v2)), uint32(i32(0)))
-			store32(m.memory, uint64(uint32(v3)), uint32(int32(uint32(v0)>>4)))
+			store32(mem, uint64(uint32(v2)), uint32(0))
+			store32(mem, uint64(uint32(v3)), uint32(int32(uint32(v0)>>4)))
 			return
 		}
 		t0 := v2
 		v4 = int32(bits.LeadingZeros32(uint32(v0)))
-		store32(m.memory, uint64(uint32(t0)), uint32(i32(24)-v4))
+		store32(mem, uint64(uint32(t0)), uint32(int32(24)-v4))
 		t1 := v3
-		v5 = i32_shr_u(v0, i32(27)-v4) & i32(15)
-		store32(m.memory, uint64(uint32(t1)), uint32(v5))
+		v5 = i32_shr_u(v0, int32(27)-v4) & int32(15)
+		store32(mem, uint64(uint32(t1)), uint32(v5))
 		{
 			if v1 != 0 {
 				return
 			}
-			if i32_shl(v0, v4)&i32(0x7ffffff) == 0 {
+			if i32_shl(v0, v4)&int32(0x7ffffff) == 0 {
 				return
 			}
 			t2 := v3
-			v0 = v5 + i32(1)
-			store32(m.memory, uint64(uint32(t2)), uint32(v0))
-			if v0 != i32(16) {
+			v0 = v5 + int32(1)
+			store32(mem, uint64(uint32(t2)), uint32(v0))
+			if v0 != int32(16) {
 				return
 			}
-			store32(m.memory, uint64(uint32(v3)), uint32(i32(0)))
-			store32(m.memory, uint64(uint32(v2)), uint32(i32(25)-v4))
+			store32(mem, uint64(uint32(v3)), uint32(0))
+			store32(mem, uint64(uint32(v2)), uint32(int32(25)-v4))
 		}
 		return
 	}
@@ -333,69 +348,76 @@ func (m *Module) Xrealloc(v0, v1 int32) int32 {
 	}
 	if v1 == 0 {
 		m.Xfree(v0)
-		return i32(0)
+		return int32(0)
 	}
+	mem := m.memory
 	{
-		if v1 < i32(0) {
+		if v1 < int32(0) {
 			goto l0
 		}
-		if v0&i32(15) != 0 {
+		if v0&int32(15) != 0 {
 			goto l1
 		}
-		v2 = v0 - i32(4)
-		t1 := int32(load32(m.memory, uint64(uint32(v2))))
+		v2 = v0 - int32(4)
+		t1 := int32(load32(mem, uint64(uint32(v2))))
 		v3 = t1
-		if v3&i32(1) != 0 {
+		if v3&int32(1) != 0 {
 			goto l1
 		}
-		v4 = (v1 + i32(19)) & i32(-16)
+		v4 = (v1 + int32(19)) & int32(-16)
 		t2 := v4
-		v3 = v3 & i32(-16)
+		v3 = v3 & int32(-16)
 		if uint32(t2) <= uint32(v3) {
 			t3 := m._tlsf_block_split(v2, v4)
+			mem = m.memory
 			v1 = t3
 			if v1 == 0 {
 				goto l2
 			}
 			m._tlsf_block_free(v1)
+			mem = m.memory
 			goto l2
 		}
 		{
 			v6 = v2 + v3
-			t4 := int32(load32(m.memory, uint64(uint32(v6))))
+			t4 := int32(load32(mem, uint64(uint32(v6))))
 			v7 = t4
-			if v7&i32(1) == 0 {
+			if v7&int32(1) == 0 {
 				goto l3
 			}
-			if uint32(v7&i32(-16)+v3) < uint32(v4) {
+			if uint32(v7&int32(-16)+v3) < uint32(v4) {
 				goto l3
 			}
 			m._tlsf_remove_free_block(v6)
-			t5 := int32(load32(m.memory, uint64(uint32(v6))))
+			mem = m.memory
+			t5 := int32(load32(mem, uint64(uint32(v6))))
 			t6 := v2
-			v1 = t5&i32(-16) + v3
-			t7 := int32(load32(m.memory, uint64(uint32(v2))))
-			store32(m.memory, uint64(uint32(t6)), uint32(v1|t7&i32(15)))
+			v1 = t5&int32(-16) + v3
+			t7 := int32(load32(mem, uint64(uint32(v2))))
+			store32(mem, uint64(uint32(t6)), uint32(v1|t7&int32(15)))
 			v1 = v1 + v2
-			t8 := int32(load32(m.memory, uint64(uint32(v1))))
-			store32(m.memory, uint64(uint32(v1)), uint32(t8&i32(-3)))
+			t8 := int32(load32(mem, uint64(uint32(v1))))
+			store32(mem, uint64(uint32(v1)), uint32(t8&int32(-3)))
 			t9 := m._tlsf_block_split(v2, v4)
+			mem = m.memory
 			v1 = t9
 			if v1 == 0 {
 				goto l2
 			}
 			m._tlsf_block_free(v1)
+			mem = m.memory
 			goto l2
 		}
 	l3:
 		t10 := m.Xmalloc(v1)
+		mem = m.memory
 		v1 = t10
 		if v1 == 0 {
 			goto l0
 		}
-		v5 = v3 - i32(4)
+		v5 = v3 - int32(4)
 		if v5 != 0 {
-			memory_copy(m.memory, uint32(v1), uint32(v0), uint32(v5))
+			memory_copy(mem, uint32(v1), uint32(v0), uint32(v5))
 		}
 		m.Xfree(v0)
 		v5 = v1
@@ -408,71 +430,67 @@ l2:
 	return v0
 }
 func (m *Module) Xmemalign(v0, v1 int32) int32 {
-	var v2, v3, v4 int32
+	var v2, v3, v4, v5, v6 int32
 	{
-		if v1 <= i32(0) {
+		if v1 <= int32(0) {
 			goto l0
 		}
-		if int32(bits.OnesCount32(uint32(v0))) != i32(1) {
+		if int32(bits.OnesCount32(uint32(v0))) != int32(1) {
 			goto l0
 		}
-		if uint32(v0) <= uint32(i32(16)) {
+		if uint32(v0) <= uint32(16) {
 			t0 := m.Xmalloc(v1)
 			return t0
 		}
-		v4 = v0 + v1
-		t1 := m.Xmalloc(v4)
+		v6 = (v1 + int32(19)) & int32(-16)
+		v3 = v6 - int32(4)
+		v5 = v3 + v0
+		if uint32(v5) < uint32(v3) {
+			goto l0
+		}
+		t1 := m.Xmalloc(v5)
 		v2 = t1
 		if v2 == 0 {
 			goto l0
 		}
-		if v2&i32(15) != 0 {
+		if v2&int32(15) != 0 {
 			goto l1
 		}
-		v3 = v2 - i32(4)
+		v3 = v2 - int32(4)
 		t2 := int32(load32(m.memory, uint64(uint32(v3))))
-		if t2&i32(1) != 0 {
-			goto l1
-		}
-		t3 := v0
-		v0 = (v0 + v2 - i32(1)) & (i32(0) - v0)
-		p4 := i32(0)
-		if v0-v2 < i32(16) {
-			p4 = t3
-		}
-		p5 := i32(0)
-		if uint32(v0) > uint32(v2) {
-			p5 = p4
-		}
-		v0 = p5 + v0
-		if uint32(v0+v1) > uint32(v2+v4) {
+		if t2&int32(1) != 0 {
 			goto l1
 		}
 		{
-			if uint32(v0) <= uint32(v2) {
+			v4 = v0 - int32(1)
+			if v4&v2 == 0 {
 				v0 = v3
 				goto l2
 			}
-			t6 := m._tlsf_block_split(v3, v0-v2)
-			v0 = t6
+			v0 = (v2 + v4 + int32(16)) & (int32(0) - v0)
+			if uint32(v0+v1) > uint32(v2+v5) {
+				goto l1
+			}
+			t3 := m._tlsf_block_split(v3, v0-v2)
+			v0 = t3
 			if v0 == 0 {
 				goto l1
 			}
 			m._tlsf_block_free(v3)
 		}
 	l2:
-		t7 := m._tlsf_block_split(v0, (v1+i32(19))&i32(-16))
-		v1 = t7
+		t4 := m._tlsf_block_split(v0, v6)
+		v1 = t4
 		if v1 != 0 {
 			m._tlsf_block_free(v1)
 		}
-		v3 = v0 + i32(4)
-		if v3&i32(15) != 0 {
+		v4 = v0 + int32(4)
+		if v4&int32(15) != 0 {
 			goto l1
 		}
 	}
 l0:
-	return v3
+	return v4
 l1:
 	panic("unreachable")
 }
@@ -503,14 +521,16 @@ const (
 		runtime.GOARCH == "mips64le" || runtime.GOARCH == "mips64p32le" ||
 		runtime.GOARCH == "nios2" || runtime.GOARCH == "ppc64le" ||
 		runtime.GOARCH == "riscv" || runtime.GOARCH == "riscv64" ||
-		runtime.GOARCH == "sh" || runtime.GOARCH == "wasm"
+		runtime.GOARCH == "sh" || runtime.GOARCH == "wasm" ||
+		runtime.GOARCH == "wasm32"
 
 	// go.dev/src/cmd/compile/internal/ssa/config.go
 	unalignedOK = false ||
 		runtime.GOARCH == "386" || runtime.GOARCH == "amd64" ||
 		runtime.GOARCH == "arm64" || runtime.GOARCH == "loong64" ||
 		runtime.GOARCH == "ppc64" || runtime.GOARCH == "ppc64le" ||
-		runtime.GOARCH == "s390x" || runtime.GOARCH == "wasm"
+		runtime.GOARCH == "s390x" || runtime.GOARCH == "wasm" ||
+		runtime.GOARCH == "wasm32"
 )
 
 //go:nosplit
@@ -540,9 +560,6 @@ func store32[T uint32 | uint64](mem []byte, addr T, val uint32) {
 	_ = mem[uint64(addr)+3]
 	*(*uint32)(unsafe.Add(unsafe.Pointer(unsafe.SliceData(mem)), uintptr(addr))) = val
 }
-
-//go:nosplit
-func i32(x int32) int32 { return x }
 
 //go:nosplit
 func i32_shl(x, y int32) int32 {

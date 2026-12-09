@@ -17,7 +17,7 @@ type Module struct {
 func New() *Module {
 	m := new(Module)
 	m.memory = make([]byte, 0x20000)
-	memory_init(m.memory, data0, uint32(i32(65536)), 0, len(data0))
+	memory_init(m.memory, data0, uint32(65536), 0, len(data0))
 	return m
 }
 
@@ -35,87 +35,93 @@ func (m *wasmMemory) Slice() *[]byte {
 	return &m.memory
 }
 func (m *wasmMemory) Grow(delta, max int64) int64 {
-	return memory_grow(&m.memory, delta, max)
+	return memory_grow(&m.memory, delta, min(max, maxMem))
 }
 func (m *Module) Xfree(v0 int32) {
-	if v0 == 0 {
-		return
+	mem := m.memory
+	{
+		if v0 == 0 {
+			return
+		}
+		t0 := int32(load32(mem, uint64(65548)))
+		if v0 != t0 {
+			return
+		}
+		store32(mem, uint64(65536), uint32(v0))
+		store32(mem, uint64(65548), uint32(0))
 	}
-	t0 := int32(load32(m.memory, uint64(uint32(i32(65548)))))
-	if v0 != t0 {
-		return
-	}
-	store32(m.memory, uint64(uint32(i32(65536))), uint32(v0))
-	store32(m.memory, uint64(uint32(i32(65548))), uint32(i32(0)))
 }
 func (m *Module) Xmalloc(v0 int32) int32 {
 	var v1, v2, v3, v4, v5, v6 int32
+	mem := m.memory
 	{
-		if v0 <= i32(0) {
+		if v0 <= int32(0) {
 			goto l0
 		}
-		v3 = (v0 + i32(15)) & i32(-16)
-		t0 := int32(load32(m.memory, uint64(uint32(i32(65540)))))
+		v3 = (v0 + int32(15)) & int32(-16)
+		t0 := int32(load32(mem, uint64(65540)))
 		v1 = t0
-		t1 := int32(load32(m.memory, uint64(uint32(i32(65536)))))
+		t1 := int32(load32(mem, uint64(65536)))
 		v2 = t1
 		v0 = v2
 	l2:
 		{
 			v0 = v1 - v0
 			if uint32(v0) < uint32(v3) {
-				v5 = v3 - v0 + i32(0xffff)
+				v5 = v3 - v0 + int32(0xffff)
 				v6 = int32(uint32(v5) >> 16)
 				t2 := int32(memory_grow(&m.memory, int64(v6), maxMem))
+				mem = m.memory
 				v4 = t2
-				if v4 == i32(-1) {
+				if v4 == int32(-1) {
 					goto l0
 				}
 				t3 := v1
 				v0 = v4 << 16
 				if t3 != v0 {
-					store32(m.memory, uint64(uint32(i32(65536))), uint32(v0))
+					store32(mem, uint64(65536), uint32(v0))
 					v1 = (v4 + v6) << 16
-					store32(m.memory, uint64(uint32(i32(65540))), uint32(v1))
+					store32(mem, uint64(65540), uint32(v1))
+					store32(mem, uint64(65548), uint32(0))
 					v2 = v0
 					goto l2
 				}
-				store32(m.memory, uint64(uint32(i32(65540))), uint32(v1+v5&i32(-65536)))
+				store32(mem, uint64(65540), uint32(v1+v5&int32(-65536)))
 			}
-			store32(m.memory, uint64(uint32(i32(65548))), uint32(v2))
+			store32(mem, uint64(65548), uint32(v2))
 			v0 = v2 + v3
-			store32(m.memory, uint64(uint32(i32(65536))), uint32(v0))
-			t4 := int32(load32(m.memory, uint64(uint32(i32(65544)))))
+			store32(mem, uint64(65536), uint32(v0))
+			t4 := int32(load32(mem, uint64(65544)))
 			if uint32(t4) < uint32(v0) {
-				store32(m.memory, uint64(uint32(i32(65544))), uint32(v0))
+				store32(mem, uint64(65544), uint32(v0))
 			}
 			return v2
 		}
 	}
 l0:
-	return i32(0)
+	return int32(0)
 }
 func (m *Module) Xmemalign(v0, v1 int32) int32 {
 	var v2, v3 int32
 	{
-		if v1 <= i32(0) {
+		if v1 <= int32(0) {
 			goto l0
 		}
-		if int32(bits.OnesCount32(uint32(v0))) != i32(1) {
+		if int32(bits.OnesCount32(uint32(v0))) != int32(1) {
 			goto l0
 		}
-		if uint32(v0) <= uint32(i32(16)) {
+		if uint32(v0) <= uint32(16) {
 			t0 := m.Xmalloc(v1)
 			return t0
 		}
-		t1 := m.Xmalloc(v0 + v1 - i32(16))
+		t1 := m.Xmalloc(v0 + v1 - int32(16))
 		v3 = t1
 		if v3 == 0 {
 			goto l0
 		}
-		v2 = (v0 + v3 - i32(1)) & (i32(0) - v0)
-		store32(m.memory, uint64(uint32(i32(65548))), uint32(v2))
-		store32(m.memory, uint64(uint32(i32(65536))), uint32((v1+v2+i32(15))&i32(-16)))
+		v2 = (v0 + v3 - int32(1)) & (int32(0) - v0)
+		store32(m.memory, uint64(65548), uint32(v2))
+		store32(m.memory, uint64(65536), uint32((v1+v2+int32(15))&int32(-16)))
 	}
 l0:
 	return v2
@@ -126,19 +132,20 @@ func (m *Module) Xrealloc(v0, v1 int32) int32 {
 		t0 := m.Xmalloc(v1)
 		return t0
 	}
+	mem := m.memory
 	{
 		if v1 == 0 {
-			t1 := int32(load32(m.memory, uint64(uint32(i32(65548)))))
+			t1 := int32(load32(mem, uint64(65548)))
 			if v0 != t1 {
 				goto l0
 			}
-			store32(m.memory, uint64(uint32(i32(65536))), uint32(v0))
-			store32(m.memory, uint64(uint32(i32(65548))), uint32(i32(0)))
-			return i32(0)
+			store32(mem, uint64(65536), uint32(v0))
+			store32(mem, uint64(65548), uint32(0))
+			return int32(0)
 		}
-		t2 := int32(load32(m.memory, uint64(uint32(i32(65548)))))
+		t2 := int32(load32(mem, uint64(65548)))
 		v2 = t2
-		if uint32(v1) > uint32(i32(16)) {
+		if uint32(v1) > uint32(16) {
 			goto l1
 		}
 		if v0 == v2 {
@@ -146,21 +153,22 @@ func (m *Module) Xrealloc(v0, v1 int32) int32 {
 		}
 		return v0
 	l1:
-		t3 := int32(load32(m.memory, uint64(uint32(i32(65536)))))
+		t3 := int32(load32(mem, uint64(65536)))
 		v3 = t3
 		if v0 == v2 {
-			store32(m.memory, uint64(uint32(i32(65536))), uint32(v0))
+			store32(mem, uint64(65536), uint32(v0))
 		}
 		t4 := m.Xmalloc(v1)
+		mem = m.memory
 		v2 = t4
 		if v2 == 0 {
-			v2 = i32(0)
-			t5 := int32(load32(m.memory, uint64(uint32(i32(65536)))))
+			v2 = int32(0)
+			t5 := int32(load32(mem, uint64(65536)))
 			if t5 != v0 {
 				goto l0
 			}
-			store32(m.memory, uint64(uint32(i32(65536))), uint32(v3))
-			return i32(0)
+			store32(mem, uint64(65536), uint32(v3))
+			return int32(0)
 		}
 		if v0 == v2 {
 			goto l0
@@ -174,7 +182,7 @@ func (m *Module) Xrealloc(v0, v1 int32) int32 {
 		if v1 == 0 {
 			goto l0
 		}
-		memory_copy(m.memory, uint32(v2), uint32(v0), uint32(v1))
+		memory_copy(mem, uint32(v2), uint32(v0), uint32(v1))
 	}
 l0:
 	return v2
@@ -206,14 +214,16 @@ const (
 		runtime.GOARCH == "mips64le" || runtime.GOARCH == "mips64p32le" ||
 		runtime.GOARCH == "nios2" || runtime.GOARCH == "ppc64le" ||
 		runtime.GOARCH == "riscv" || runtime.GOARCH == "riscv64" ||
-		runtime.GOARCH == "sh" || runtime.GOARCH == "wasm"
+		runtime.GOARCH == "sh" || runtime.GOARCH == "wasm" ||
+		runtime.GOARCH == "wasm32"
 
 	// go.dev/src/cmd/compile/internal/ssa/config.go
 	unalignedOK = false ||
 		runtime.GOARCH == "386" || runtime.GOARCH == "amd64" ||
 		runtime.GOARCH == "arm64" || runtime.GOARCH == "loong64" ||
 		runtime.GOARCH == "ppc64" || runtime.GOARCH == "ppc64le" ||
-		runtime.GOARCH == "s390x" || runtime.GOARCH == "wasm"
+		runtime.GOARCH == "s390x" || runtime.GOARCH == "wasm" ||
+		runtime.GOARCH == "wasm32"
 )
 
 //go:nosplit
@@ -243,9 +253,6 @@ func store32[T uint32 | uint64](mem []byte, addr T, val uint32) {
 	_ = mem[uint64(addr)+3]
 	*(*uint32)(unsafe.Add(unsafe.Pointer(unsafe.SliceData(mem)), uintptr(addr))) = val
 }
-
-//go:nosplit
-func i32(x int32) int32 { return x }
 
 func memory_grow(mem *[]byte, delta, max int64) int64 {
 	buf := *mem
