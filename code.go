@@ -117,17 +117,21 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 				cond = fn.popCond()
 			}
 
+			stackPos := len(fn.stack)
+			if !blk.unreachable {
+				stackPos -= len(bt.params)
+			}
 			childBlk := funcBlock{
 				typ:         bt,
 				body:        &ast.BlockStmt{},
-				stackPos:    len(fn.stack) - len(bt.params),
+				stackPos:    stackPos,
 				unreachable: blk.unreachable,
 				ifreachable: blk.unreachable,
 				elreachable: blk.unreachable,
 			}
 
 			// Declare block results outside the block.
-			if n := len(bt.results); n > 0 {
+			if n := len(bt.results); n > 0 && !blk.unreachable {
 				res := make([]ast.Expr, n)
 				for i, t := range []byte(bt.results) {
 					tmp := fn.newTempVar()
@@ -152,7 +156,7 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 			// Loops and ifs need to declare them outside the block so
 			// they persist across iterations and are available to
 			// both branches of the statement.
-			if n := len(bt.params); n > 0 && opcode != 0x02 { // params, not a block
+			if n := len(bt.params); n > 0 && opcode != 0x02 && !blk.unreachable { // params, not a block
 				lhs := make([]ast.Expr, n)
 				rhs := make([]ast.Expr, n)
 				for i := n - 1; i >= 0; i-- {
@@ -214,17 +218,17 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 			if blk.unreachable {
 				fn.stack = fn.stack[:blk.stackPos:len(fn.stack)]
 			}
-			// Push the if's arguments again for the else branch.
-			// These were constant.
-			for _, p := range blk.params {
-				fn.pushConst(p)
-			}
 			// Create a new block at the same level,
 			// make it the else branch.
 			blk.body = &ast.BlockStmt{}
 			blk.ifStmt.Else = blk.body
 			blk.ifreachable = blk.unreachable
 			blk.unreachable = blk.elreachable
+			// Push the if's arguments again for the else branch.
+			// These were constant.
+			for _, p := range blk.params {
+				fn.pushConst(p)
+			}
 
 		case 0x0b: // end
 			if len(fn.blocks) == 1 { // End of the function body.
@@ -266,11 +270,6 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 			if blk.unreachable {
 				fn.stack = fn.stack[:blk.stackPos:len(fn.stack)]
 			}
-			// Push the results again, for the parent block.
-			// The variables never change again.
-			for _, r := range blk.results {
-				fn.pushConst(r)
-			}
 
 			fn.blocks.pop()
 			parent := fn.blocks.top()
@@ -299,6 +298,12 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 			parent.unreachable = blk.unreachable &&
 				(blk.loopPos != 0 || blk.label == nil &&
 					(blk.ifStmt == nil || blk.ifreachable))
+
+			// Push the results again, for the parent block.
+			// The variables never change again.
+			for _, r := range blk.results {
+				fn.pushConst(r)
+			}
 
 		case 0x0c: // br
 			n, err := readLEB128(t.in)

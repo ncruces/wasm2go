@@ -21,6 +21,7 @@ func Test_translate(t *testing.T) {
 		"regression/bulk_grow",
 		"regression/data_merge_imported",
 		"regression/data_merge_owned",
+		"regression/dead_block",
 		"regression/float_const",
 		"regression/int_const",
 		"regression/loop_flush",
