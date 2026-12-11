@@ -241,9 +241,13 @@ func (fn *funcCompiler) atomicWait(name string, offset uint64) ast.Expr {
 	exp = convert(exp, "uint"+bits)
 
 	fn.memory.waiters = true
+	var done ast.Expr = newID("nil")
+	if *interrupt {
+		done = modSel(newID("done"))
+	}
 	return &ast.CallExpr{
 		Fun: newID(name),
 		Args: []ast.Expr{
 			fn.mem(), addr, exp, timeout,
-			modSel(newID("waiters"))}}
+			modSel(newID("waiters")), done}}
 }

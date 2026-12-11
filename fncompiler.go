@@ -29,6 +29,7 @@ type funcCompiler struct {
 	memLastTop  int
 
 	provided bool
+	callsFns bool
 }
 
 type entryKind int
@@ -712,6 +713,11 @@ func (fn *funcCompiler) memFinish() {
 func (fn *funcCompiler) cleanup() {
 	fn.memFinish()
 
+	if *interrupt && fn.callsFns {
+		top := fn.blocks[0].body
+		top.List = slices.Insert(top.List, 0, checkInterrupt())
+	}
+
 	// Sanity checks.
 	passes.CheckMaterialized(fn.decl)
 
@@ -755,6 +761,21 @@ func (b *funcBlock) emit(stmts ...ast.Stmt) {
 		lst := &b.body.List
 		*lst = append(*lst, stmts...)
 	}
+}
+
+// Constructs an interrupt check statement.
+func checkInterrupt() ast.Stmt {
+	return &ast.IfStmt{
+		Cond: &ast.CallExpr{
+			Fun: &ast.SelectorExpr{
+				X:   modSel(newID("interrupt")),
+				Sel: newID("Load")}},
+		Body: &ast.BlockStmt{
+			List: []ast.Stmt{
+				&ast.ExprStmt{
+					X: &ast.CallExpr{
+						Fun:  newID("panic"),
+						Args: []ast.Expr{&ast.BasicLit{Kind: token.STRING, Value: `"interrupted"`}}}}}}}
 }
 
 // Constructs a type conversion, first to types[0], then to types[1] and so on.

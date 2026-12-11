@@ -85,6 +85,28 @@ func Test_translate_provided(t *testing.T) {
 	}
 }
 
+// Translates modules with -interrupt enabled.
+func Test_translate_interrupt(t *testing.T) {
+	prev := *interrupt
+	*interrupt = true
+	t.Cleanup(func() { *interrupt = prev })
+
+	path := "testdata/interrupt/interrupt"
+	in, err := os.Open(path + ".wasm")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer in.Close()
+
+	var out bytes.Buffer
+	if err := translate(in, &out); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path+".go", out.Bytes(), 0644); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func Test_translateSpecTest(t *testing.T) {
 	name := *pkg
 	nans := *nanbox

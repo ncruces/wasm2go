@@ -45,7 +45,7 @@ func (m *wasmMemory) Waiters() *sync.Map {
 	return m.waiters
 }
 func (m *Module) Xwait0() int32 {
-	t0 := atomic_wait32(m.memory, uint64(0), uint32(0), int64(0), m.waiters)
+	t0 := atomic_wait32(m.memory, uint64(0), uint32(0), int64(0), m.waiters, nil)
 	return t0
 }
 func (m *Module) Xmemory() Memory {
@@ -88,17 +88,17 @@ const (
 )
 
 //go:nosplit
-func atomic_wait32[T uint32 | uint64](mem []byte, addr T, exp uint32, timeout int64, waiters *sync.Map) int32 {
+func atomic_wait32[T uint32 | uint64](mem []byte, addr T, exp uint32, timeout int64, waiters *sync.Map, done <-chan struct{}) int32 {
 	if big {
 		exp = bits.ReverseBytes32(exp)
 	}
 	ptr := atomic_ptr32(mem, addr)
-	return atomic_wait(int64(addr), timeout, waiters, func() bool {
+	return atomic_wait(int64(addr), timeout, waiters, done, func() bool {
 		return exp == atomic.LoadUint32(ptr)
 	})
 }
 
-func atomic_wait(addr, timeout int64, waiters *sync.Map, equal func() bool) int32 {
+func atomic_wait(addr, timeout int64, waiters *sync.Map, done <-chan struct{}, equal func() bool) int32 {
 	const (
 		ok        = 0
 		not_equal = 1
@@ -137,28 +137,44 @@ func atomic_wait(addr, timeout int64, waiters *sync.Map, equal func() bool) int3
 	w.N++
 	w.Unlock()
 
+	var interrupted bool
 	if timeout < 0 {
-		<-wait
-		return ok
+		if done == nil {
+			<-wait
+			return ok
+		}
+		select {
+		case <-wait:
+			return ok
+		case <-done:
+			interrupted = true
+		}
+	} else {
+		timer := time.NewTimer(time.Duration(timeout))
+		select {
+		case <-wait:
+			timer.Stop()
+			return ok
+		case <-done:
+			timer.Stop()
+			interrupted = true
+		case <-timer.C:
+		}
 	}
 
-	timer := time.NewTimer(time.Duration(timeout))
-	select {
-	case <-wait:
-		timer.Stop()
-		return ok
-	case <-timer.C:
-	}
-
+	var res int32 = ok
 	w.Lock()
 	if w.N > 0 {
 		w.N--
-		w.Unlock()
-		return timed_out
+		res = timed_out
+	} else {
+		<-wait
 	}
-	<-wait
 	w.Unlock()
-	return ok
+	if interrupted {
+		panic("interrupted")
+	}
+	return res
 }
 
 //go:nosplit
