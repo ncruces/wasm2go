@@ -21,6 +21,10 @@ func New() *Module {
 
 const maxMem = 65536
 
+func MemoryLimits() (min, max int64) {
+	return 1, maxMem
+}
+
 type Memory = interface {
 	Slice() *[]byte
 	Grow(delta, max int64) int64

@@ -87,6 +87,23 @@ func (t *translator) createMemoryConst() ast.Decl {
 				Values: []ast.Expr{uintLit(t.memory.max)}}}}
 }
 
+func (t *translator) createMemoryLimits() ast.Decl {
+	return &ast.FuncDecl{
+		Name: newID("MemoryLimits"),
+		Type: &ast.FuncType{
+			Results: &ast.FieldList{
+				List: []*ast.Field{{
+					Names: []*ast.Ident{
+						newID("min"),
+						newID("max")},
+					Type: newID("int64")}}}},
+		Body: &ast.BlockStmt{
+			List: []ast.Stmt{&ast.ReturnStmt{
+				Results: []ast.Expr{
+					uintLit(t.memory.min),
+					newID("maxMem")}}}}}
+}
+
 func (t *translator) createNewFunc() ast.Decl {
 	// Create a new instance of module.
 	body := &ast.BlockStmt{

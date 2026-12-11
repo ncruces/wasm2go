@@ -7,6 +7,7 @@ import (
 	"math"
 	"testing"
 
+	loops_test "github.com/ncruces/wasm2go/testdata/loops"
 	memory_test "github.com/ncruces/wasm2go/testdata/memory"
 	bulk_grow_test "github.com/ncruces/wasm2go/testdata/regression/bulk_grow"
 	data_merge_imported_test "github.com/ncruces/wasm2go/testdata/regression/data_merge_imported"
@@ -418,5 +419,17 @@ func Test_regression_store_grow(t *testing.T) {
 	}
 	if got := m.Xsize(); got != 3 {
 		t.Errorf("size = %d, want 3", got)
+	}
+}
+
+func Test_memory_limits(t *testing.T) {
+	if min, max := memory_test.MemoryLimits(); min != 1 || max != 100 {
+		t.Errorf("memory: MemoryLimits() = (%d, %d), want (1, 100)", min, max)
+	}
+	if min, max := loops_test.MemoryLimits(); min != 80 || max != 65536 {
+		t.Errorf("loops: MemoryLimits() = (%d, %d), want (80, 65536)", min, max)
+	}
+	if min, max := shared_export_test.MemoryLimits(); min != 1 || max != 1 {
+		t.Errorf("shared_export: MemoryLimits() = (%d, %d), want (1, 1)", min, max)
 	}
 }

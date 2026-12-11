@@ -25,6 +25,10 @@ func New(v0 Xenv) *Module {
 
 const maxMem = 65536
 
+func MemoryLimits() (min, max int64) {
+	return 80, maxMem
+}
+
 type Xenv = interface {
 	Xbuffer() Memory
 	Xlog_i32(v0 int32)

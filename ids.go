@@ -11,6 +11,7 @@ import (
 //	- a Module structure
 //	- a New function
 //	- a Memory interface alias
+//	- a MemoryLimits function
 //	- a wasmMemory type
 //	- data constants (data+number)
 //	- interface aliases for imports (X-prefixed)

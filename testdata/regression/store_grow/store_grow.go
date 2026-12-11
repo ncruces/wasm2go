@@ -20,6 +20,10 @@ func New() *Module {
 
 const maxMem = 65536
 
+func MemoryLimits() (min, max int64) {
+	return 1, maxMem
+}
+
 type wasmMemory struct {
 	memory []byte
 }
