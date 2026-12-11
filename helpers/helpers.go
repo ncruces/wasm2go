@@ -144,6 +144,8 @@ func f32_copysign(x, y float32) float32 {
 }
 
 // Canonicalize NaNs from math functions.
+// Arithmetic is left to the CPU:
+// checking every operation is too slow.
 // Only used with nanbox.
 
 //go:nosplit
