@@ -5,7 +5,9 @@ import (
 	"math"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 )
 
 func Test_i32(t *testing.T) {
@@ -1098,5 +1100,67 @@ func Test_i64_mul_wide_s(t *testing.T) {
 				t.Errorf("i64_mul_wide_s(%x, %x) = (%x, %x), want (%x, %x)", tt.x, tt.y, uint64(lo), uint64(hi), tt.lo, tt.hi)
 			}
 		})
+	}
+}
+
+func Test_atomic_wait_done(t *testing.T) {
+	mustInterrupt := func(fn func()) {
+		t.Helper()
+		var got any
+		func() {
+			defer func() { got = recover() }()
+			fn()
+		}()
+		if got != "interrupted" {
+			t.Fatalf(`got panic %#v, want "interrupted"`, got)
+		}
+	}
+
+	mem := make([]byte, 16)
+
+	// Already-closed done: non-blocking waits return normally, blocking panics.
+	closed := make(chan struct{})
+	close(closed)
+	var waiters sync.Map
+	if got := atomic_wait32(mem, uint32(0), 0, 0, &waiters, closed); got != 2 {
+		t.Errorf("wait32(timeout=0) = %d, want 2", got)
+	}
+	if got := atomic_wait32(mem, uint32(0), 1, -1, &waiters, closed); got != 1 {
+		t.Errorf("wait32(not_equal) = %d, want 1", got)
+	}
+	mustInterrupt(func() { atomic_wait32(mem, uint32(0), 0, -1, &waiters, closed) })
+
+	// Async close interrupts both indefinite and timed waits promptly.
+	done := make(chan struct{})
+	time.AfterFunc(5*time.Millisecond, func() { close(done) })
+	mustInterrupt(func() { atomic_wait32(mem, uint32(0), 0, -1, &waiters, done) })
+
+	done = make(chan struct{})
+	start := time.Now()
+	time.AfterFunc(5*time.Millisecond, func() { close(done) })
+	mustInterrupt(func() { atomic_wait64(mem, uint32(0), 0, int64(10*time.Second), &waiters, done) })
+	if time.Since(start) > time.Second {
+		t.Error("timed wait64 did not abort promptly")
+	}
+
+	// Waiter count stays balanced after interrupts and concurrent notify/close races.
+	for range 20 {
+		done := make(chan struct{})
+		var wg sync.WaitGroup
+		wg.Add(2)
+		go func() { defer wg.Done(); atomic_notify(mem, uint32(0), 1, &waiters) }()
+		go func() { defer wg.Done(); close(done) }()
+		func() {
+			defer func() {
+				if r := recover(); r != nil && r != "interrupted" {
+					t.Errorf("unexpected panic: %v", r)
+				}
+			}()
+			atomic_wait32(mem, uint32(0), 0, -1, &waiters, done)
+		}()
+		wg.Wait()
+	}
+	if got := atomic_notify(mem, uint32(0), 1, &waiters); got != 0 {
+		t.Errorf("notify after cleanup = %d, want 0", got)
 	}
 }

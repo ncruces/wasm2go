@@ -49,6 +49,7 @@ var pureHelpers = set[string]{
 // Standard library packages used by generated code.
 var stdlib = map[string]string{
 	"list":    "container/list",
+	"context": "context",
 	"binary":  "encoding/binary",
 	"math":    "math",
 	"bits":    "math/bits",
@@ -149,10 +150,13 @@ func translate(r io.Reader, w io.Writer) error {
 	if t.memory != nil {
 		t.out.Decls = append([]ast.Decl{t.createMemoryConst()}, t.out.Decls...)
 	}
-	t.out.Decls = append([]ast.Decl{
+	decls := []ast.Decl{
 		t.createModuleStruct(),
-		t.createNewFunc()},
-		t.out.Decls...)
+		t.createNewFunc()}
+	if *interrupt {
+		decls = append(decls, t.createInterruptOnFunc())
+	}
+	t.out.Decls = append(decls, t.out.Decls...)
 
 	if *pkg != "" {
 		t.out.Name = newID(*pkg)

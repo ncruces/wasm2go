@@ -20,6 +20,7 @@ var (
 	nohost    = flag.Bool("nohost", false, "don't generate interfaces for imports")
 	noopt     = flag.Bool("noopt", false, "disable all optimization passes")
 	unsafe    = flag.Bool("unsafe", false, "allow importing unsafe")
+	interrupt = flag.Bool("interrupt", false, "support context cancelation")
 	dwarfline = flag.Bool("dwarfline", false, "use line numbers from DWARF metadata")
 	version   = flag.Bool("version", false, "print version and exit")
 

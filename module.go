@@ -16,6 +16,19 @@ var modRecvList = &ast.FieldList{List: []*ast.Field{{
 
 func (t *translator) createModuleStruct() ast.Decl {
 	var fields []*ast.Field
+	// Interrupt: atomic.Bool (and done channel if atomic.wait/notify is used).
+	if *interrupt {
+		fields = append(fields, &ast.Field{
+			Names: []*ast.Ident{newID("interrupt")},
+			Type:  &ast.SelectorExpr{X: newID("atomic"), Sel: newID("Bool")}})
+		if t.memory != nil && t.memory.waiters {
+			fields = append(fields, &ast.Field{
+				Names: []*ast.Ident{newID("done")},
+				Type: &ast.ChanType{
+					Dir:   ast.SEND | ast.RECV,
+					Value: &ast.StructType{Fields: &ast.FieldList{}}}})
+		}
+	}
 	// Tables: owned are []any; imported *[]any.
 	for _, tab := range t.tables {
 		var typ ast.Expr = &ast.ArrayType{Elt: newID("any")}
@@ -121,6 +134,17 @@ func (t *translator) createNewFunc() ast.Decl {
 		}
 	}
 
+	// Initialize interrupt channel for atomic.wait.
+	if *interrupt && t.memory != nil && t.memory.waiters {
+		body.List = append(body.List, &ast.AssignStmt{
+			Tok: token.ASSIGN,
+			Lhs: []ast.Expr{modSel(newID("done"))},
+			Rhs: []ast.Expr{&ast.CallExpr{
+				Fun: newID("make"),
+				Args: []ast.Expr{&ast.ChanType{
+					Dir:   ast.SEND | ast.RECV,
+					Value: &ast.StructType{Fields: &ast.FieldList{}}}}}}})
+	}
 	// Create owned tables.
 	for _, tab := range t.tables {
 		if tab.imported || tab.min == 0 {
@@ -311,6 +335,98 @@ func (t *translator) createNewFunc() ast.Decl {
 			Params:  &ast.FieldList{List: params},
 			Results: &ast.FieldList{List: []*ast.Field{{Type: &ast.StarExpr{X: newID("Module")}}}}},
 		Body: body}
+}
+
+func (t *translator) createInterruptOnFunc() ast.Decl {
+	ctxID := newID("ctx")
+
+	boolFunc := func() *ast.FuncType {
+		return &ast.FuncType{
+			Results: &ast.FieldList{List: []*ast.Field{{Type: newID("bool")}}}}
+	}
+	retBoolFunc := func(val string) ast.Stmt {
+		return &ast.ReturnStmt{
+			Results: []ast.Expr{&ast.FuncLit{
+				Type: boolFunc(),
+				Body: &ast.BlockStmt{
+					List: []ast.Stmt{&ast.ReturnStmt{Results: []ast.Expr{newID(val)}}}}}}}
+	}
+	setInterrupt := func() ast.Stmt {
+		if t.memory == nil || !t.memory.waiters {
+			return &ast.ExprStmt{
+				X: &ast.CallExpr{
+					Fun: &ast.SelectorExpr{
+						X:   modSel(newID("interrupt")),
+						Sel: newID("Store")},
+					Args: []ast.Expr{newID("true")}}}
+		}
+		return &ast.IfStmt{
+			Cond: &ast.BinaryExpr{
+				X: &ast.UnaryExpr{
+					Op: token.NOT,
+					X: &ast.CallExpr{
+						Fun: &ast.SelectorExpr{
+							X:   modSel(newID("interrupt")),
+							Sel: newID("Swap")},
+						Args: []ast.Expr{newID("true")}}},
+				Op: token.LAND,
+				Y: &ast.BinaryExpr{
+					X:  modSel(newID("done")),
+					Op: token.NEQ,
+					Y:  newID("nil")}},
+			Body: &ast.BlockStmt{
+				List: []ast.Stmt{&ast.ExprStmt{
+					X: &ast.CallExpr{
+						Fun:  newID("close"),
+						Args: []ast.Expr{modSel(newID("done"))}}}}}}
+	}
+
+	return &ast.FuncDecl{
+		Recv: modRecvList,
+		Name: newID("InterruptOn"),
+		Type: &ast.FuncType{
+			Params: &ast.FieldList{List: []*ast.Field{{
+				Names: []*ast.Ident{ctxID},
+				Type:  &ast.SelectorExpr{X: newID("context"), Sel: newID("Context")}}}},
+			Results: &ast.FieldList{List: []*ast.Field{{Type: boolFunc()}}}},
+		Body: &ast.BlockStmt{
+			List: []ast.Stmt{
+				// if m.interrupt.Load() { return func() bool { return false } }
+				&ast.IfStmt{
+					Cond: &ast.CallExpr{
+						Fun: &ast.SelectorExpr{
+							X:   modSel(newID("interrupt")),
+							Sel: newID("Load")}},
+					Body: &ast.BlockStmt{List: []ast.Stmt{retBoolFunc("false")}}},
+				// if ctx.Done() == nil { return func() bool { return true } }
+				&ast.IfStmt{
+					Cond: &ast.BinaryExpr{
+						X: &ast.CallExpr{
+							Fun: &ast.SelectorExpr{X: ctxID, Sel: newID("Done")}},
+						Op: token.EQL,
+						Y:  newID("nil")},
+					Body: &ast.BlockStmt{List: []ast.Stmt{retBoolFunc("true")}}},
+				// if ctx.Err() != nil { ...; return func() bool { return false } }
+				&ast.IfStmt{
+					Cond: &ast.BinaryExpr{
+						X: &ast.CallExpr{
+							Fun: &ast.SelectorExpr{X: ctxID, Sel: newID("Err")}},
+						Op: token.NEQ,
+						Y:  newID("nil")},
+					Body: &ast.BlockStmt{
+						List: []ast.Stmt{
+							setInterrupt(),
+							retBoolFunc("false")}}},
+				// return context.AfterFunc(ctx, func() { ... })
+				&ast.ReturnStmt{
+					Results: []ast.Expr{&ast.CallExpr{
+						Fun: &ast.SelectorExpr{X: newID("context"), Sel: newID("AfterFunc")},
+						Args: []ast.Expr{
+							ctxID,
+							&ast.FuncLit{
+								Type: &ast.FuncType{},
+								Body: &ast.BlockStmt{
+									List: []ast.Stmt{setInterrupt()}}}}}}}}}}
 }
 
 func (t *translator) createHostInterfaces() []ast.Decl {

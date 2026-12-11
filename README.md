@@ -86,6 +86,11 @@ This can make float-heavy code slower, and is best effort:
 it is tested to work on many CPU architectures,
 but is known to be broken on at least MIPS.
 
+You can enable context cancelation with `-interrupt`.
+It adds overhead and panics with `"interrupted"` at loops, calls, and waits,
+permanently faulting the module (discard it and any shared state if `stop()` is `false`);
+host calls are not interrupted, and linked modules must be armed separately.
+
 ## Usage
 
 ```
@@ -94,6 +99,8 @@ Usage: wasm2go [option]... [input.wasm]
         use line numbers from DWARF metadata
   -embed
         go:embed data sections from a .dat file
+  -interrupt
+        support context cancelation
   -nanbox
         attempt to canonicalize NaNs
   -nohost

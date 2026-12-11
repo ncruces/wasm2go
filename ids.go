@@ -24,6 +24,9 @@ import (
 //	- exports (X-prefixed)
 //	- elements
 //	- memory
+//	- done
+//	- interrupt
+//	- InterruptOn
 //
 // Method code may have:
 //  - module selector (m)
