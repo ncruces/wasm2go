@@ -23,7 +23,14 @@ func New(v0 Xenv) *Module {
 	return m
 }
 
-const maxMem = 65536
+const (
+	minMem = 1
+	maxMem = 65536
+)
+
+func MemoryLimits() (min, max int64) {
+	return minMem, maxMem
+}
 
 type Xenv = interface {
 	Xmem() Memory

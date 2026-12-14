@@ -14,12 +14,19 @@ type Module struct {
 
 func New() *Module {
 	m := new(Module)
-	m.memory = make([]byte, 65536)
+	m.memory = make([]byte, minMem<<16)
 	memory_init(m.memory, data0, uint32(8), 0, len(data0))
 	return m
 }
 
-const maxMem = 65536
+const (
+	minMem = 1
+	maxMem = 65536
+)
+
+func MemoryLimits() (min, max int64) {
+	return minMem, maxMem
+}
 
 type Memory = interface {
 	Slice() *[]byte

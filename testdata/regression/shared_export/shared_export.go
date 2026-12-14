@@ -18,12 +18,19 @@ type Module struct {
 
 func New() *Module {
 	m := new(Module)
-	m.memory = make([]byte, 65536, 65536)
+	m.memory = make([]byte, minMem<<16, maxMem<<16)
 	m.waiters = new(sync.Map)
 	return m
 }
 
-const maxMem = 1
+const (
+	minMem = 1
+	maxMem = 1
+)
+
+func MemoryLimits() (min, max int64) {
+	return minMem, maxMem
+}
 
 type Memory = interface {
 	Slice() *[]byte

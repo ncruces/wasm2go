@@ -78,13 +78,33 @@ func (t *translator) createModuleStruct() ast.Decl {
 	}
 }
 
-func (t *translator) createMemoryConst() ast.Decl {
+func (t *translator) createMemoryConsts() ast.Decl {
 	return &ast.GenDecl{
 		Tok: token.CONST,
 		Specs: []ast.Spec{
 			&ast.ValueSpec{
+				Names:  []*ast.Ident{newID("minMem")},
+				Values: []ast.Expr{uintLit(t.memory.min)}},
+			&ast.ValueSpec{
 				Names:  []*ast.Ident{newID("maxMem")},
 				Values: []ast.Expr{uintLit(t.memory.max)}}}}
+}
+
+func (t *translator) createMemoryLimits() ast.Decl {
+	return &ast.FuncDecl{
+		Name: newID("MemoryLimits"),
+		Type: &ast.FuncType{
+			Results: &ast.FieldList{
+				List: []*ast.Field{{
+					Names: []*ast.Ident{
+						newID("min"),
+						newID("max")},
+					Type: newID("int64")}}}},
+		Body: &ast.BlockStmt{
+			List: []ast.Stmt{&ast.ReturnStmt{
+				Results: []ast.Expr{
+					newID("minMem"),
+					newID("maxMem")}}}}}
 }
 
 func (t *translator) createNewFunc() ast.Decl {
@@ -140,10 +160,10 @@ func (t *translator) createNewFunc() ast.Decl {
 		if !t.memory.imported {
 			args := []ast.Expr{
 				&ast.ArrayType{Elt: newID("byte")},
-				uintLit(t.memory.min << 16),
+				&ast.BinaryExpr{X: newID("minMem"), Op: token.SHL, Y: literal16},
 			}
 			if t.memory.shared {
-				args = append(args, uintLit(t.memory.max<<16))
+				args = append(args, &ast.BinaryExpr{X: newID("maxMem"), Op: token.SHL, Y: literal16})
 			}
 			body.List = append(body.List, &ast.AssignStmt{
 				Tok: token.ASSIGN,
