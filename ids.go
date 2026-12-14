@@ -12,6 +12,7 @@ import (
 //	- a New function
 //	- a Memory interface alias
 //	- a MemoryLimits function
+//	- minMem and maxMem constants
 //	- a wasmMemory type
 //	- data constants (data+number)
 //	- interface aliases for imports (X-prefixed)

@@ -17,16 +17,19 @@ type Module struct {
 func New() *Module {
 	m := new(Module)
 	m.t0 = make([]any, 1)
-	m.memory = make([]byte, 65536)
+	m.memory = make([]byte, minMem<<16)
 	m.g0 = i32(0x7fffffff) + i32(1)
 	m.g1 = i64(0x7fffffffffffffff) * i64(2)
 	return m
 }
 
-const maxMem = 65536
+const (
+	minMem = 1
+	maxMem = 65536
+)
 
 func MemoryLimits() (min, max int64) {
-	return 1, maxMem
+	return minMem, maxMem
 }
 
 type wasmMemory struct {

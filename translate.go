@@ -148,7 +148,7 @@ func translate(r io.Reader, w io.Writer) error {
 	}
 	if t.memory != nil {
 		t.out.Decls = append([]ast.Decl{
-			t.createMemoryConst(),
+			t.createMemoryConsts(),
 			t.createMemoryLimits()},
 			t.out.Decls...)
 	}
