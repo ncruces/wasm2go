@@ -123,10 +123,30 @@ func Test_interrupt(t *testing.T) {
 }
 
 func Test_interrupt_codegen(t *testing.T) {
-	f, err := parser.ParseFile(token.NewFileSet(), "testdata/interrupt/interrupt.go", nil, 0)
-	if err != nil {
-		t.Fatal(err)
+	translateFile := func(path string, fn func()) (*ast.File, string) {
+		t.Helper()
+		prevInt, prevNoopt, prevUnsafe, prevDwarf, prevOut := *interrupt, *noopt, *unsafe, *dwarfline, *output
+		defer func() {
+			*interrupt, *noopt, *unsafe, *dwarfline, *output = prevInt, prevNoopt, prevUnsafe, prevDwarf, prevOut
+		}()
+		fn()
+		in, err := os.Open(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer in.Close()
+		var out bytes.Buffer
+		if err := translate(in, &out); err != nil {
+			t.Fatal(err)
+		}
+		f, err := parser.ParseFile(token.NewFileSet(), "out.go", out.Bytes(), 0)
+		if err != nil {
+			t.Fatalf("%s: invalid Go: %v", path, err)
+		}
+		return f, out.String()
 	}
+
+	f, src := translateFile("testdata/interrupt/interrupt.wasm", func() { *interrupt, *noopt = true, false })
 	funcs := map[string]*ast.FuncDecl{}
 	for _, decl := range f.Decls {
 		if fn, ok := decl.(*ast.FuncDecl); ok {
@@ -157,39 +177,17 @@ func Test_interrupt_codegen(t *testing.T) {
 		}
 	}
 
-	translateFile := func(path string, fn func()) string {
-		t.Helper()
-		prevInt, prevNoopt, prevUnsafe, prevDwarf, prevOut := *interrupt, *noopt, *unsafe, *dwarfline, *output
-		defer func() {
-			*interrupt, *noopt, *unsafe, *dwarfline, *output = prevInt, prevNoopt, prevUnsafe, prevDwarf, prevOut
-		}()
-		fn()
-		in, err := os.Open(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer in.Close()
-		var out bytes.Buffer
-		if err := translate(in, &out); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := parser.ParseFile(token.NewFileSet(), "out.go", out.Bytes(), 0); err != nil {
-			t.Fatalf("%s: invalid Go: %v", path, err)
-		}
-		return out.String()
-	}
-
 	// Non-wait modules omit done; atomic.wait modules include done and close(m.done).
-	if src := translateFile("testdata/interrupt/interrupt.wasm", func() { *interrupt = true }); strings.Contains(src, "m.done") {
+	if strings.Contains(src, "m.done") {
 		t.Error("non-wait module emitted m.done")
 	}
-	if src := translateFile("testdata/regression/shared_export/shared_export.wasm", func() { *interrupt, *unsafe = true, true }); !strings.Contains(src, "close(m.done)") || !strings.Contains(src, "m.waiters, m.done)") {
+	if _, src := translateFile("testdata/regression/shared_export/shared_export.wasm", func() { *interrupt, *unsafe = true, true }); !strings.Contains(src, "close(m.done)") || !strings.Contains(src, "m.waiters, m.done)") {
 		t.Error("shared_export with -interrupt missing m.done wiring")
 	}
 	// Compatible with -noopt and -dwarfline, and absent when disabled.
 	translateFile("testdata/interrupt/interrupt.wasm", func() { *interrupt, *noopt = true, true })
 	translateFile("testdata/dwarfline/dwarfline.wasm", func() { *interrupt, *dwarfline, *output = true, true, "dwarfline.go" })
-	if src := translateFile("testdata/interrupt/interrupt.wasm", func() { *interrupt = false }); strings.Contains(src, "InterruptOn") || strings.Contains(src, `"context"`) {
+	if _, src := translateFile("testdata/interrupt/interrupt.wasm", func() { *interrupt = false }); strings.Contains(src, "InterruptOn") || strings.Contains(src, `"context"`) {
 		t.Error("interrupt code emitted when disabled")
 	}
 }

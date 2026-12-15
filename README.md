@@ -86,7 +86,8 @@ This can make float-heavy code slower, and is best effort:
 it is tested to work on many CPU architectures,
 but is known to be broken on at least MIPS.
 
-You can enable context cancelation with `-interrupt`.
+You can enable context cancelation with `-interrupt`,
+which adds `InterruptOn(context.Context) func() bool` to `Module`.
 It adds overhead and panics with `"interrupted"` at loops, calls, and waits,
 permanently faulting the module (discard it and any shared state if `stop()` is `false`);
 host calls are not interrupted, and linked modules must be armed separately.

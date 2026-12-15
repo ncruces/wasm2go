@@ -19,7 +19,7 @@ type Module struct {
 func New() *Module {
 	m := new(Module)
 	m.t0 = make([]any, 2)
-	m.memory = make([]byte, 65536)
+	m.memory = make([]byte, minMem<<16)
 	m.elements = [][]any{{m.Xindirect, m.Xtail_call_indirect}}
 	table_init(m.t0, m.elements[0], int32(0), 0, len(m.elements[0]))
 	m.elements[0] = nil
@@ -47,7 +47,14 @@ func (m *Module) InterruptOn(ctx context.Context) func() bool {
 	})
 }
 
-const maxMem = 65536
+const (
+	minMem = 1
+	maxMem = 65536
+)
+
+func MemoryLimits() (min, max int64) {
+	return minMem, maxMem
+}
 
 type Memory = interface {
 	Slice() *[]byte
@@ -83,29 +90,23 @@ l0:
 	goto l0
 }
 func (m *Module) Xsum_loop(v0 int32) int32 {
-	var v1, v2, v3 int32
-	v3 = v0
+	var v1, v2 int32
+	t1 := v0
 	var _ int32
-l1:
+	p2 := t1
+l0:
 	{
 		if m.interrupt.Load() {
 			panic("interrupted")
 		}
-		var _ int32
-		{
-			var p2 int32
-			{
-				v2 = v3
-				if v2 <= int32(0) {
-					return v1
-				}
-				v1 = v1 + v2
-				t3 := v2 - int32(1)
-				p2 = t3
-				v3 = p2
-				goto l1
-			}
+		v2 = p2
+		if v2 <= int32(0) {
+			return v1
 		}
+		v1 = v1 + v2
+		t3 := v2 - int32(1)
+		p2 = t3
+		goto l0
 	}
 }
 func (m *Module) Xmem_loop(v0 int32) int32 {

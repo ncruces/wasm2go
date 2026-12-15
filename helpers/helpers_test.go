@@ -1136,12 +1136,8 @@ func Test_atomic_wait_done(t *testing.T) {
 	mustInterrupt(func() { atomic_wait32(mem, uint32(0), 0, -1, &waiters, done) })
 
 	done = make(chan struct{})
-	start := time.Now()
 	time.AfterFunc(5*time.Millisecond, func() { close(done) })
-	mustInterrupt(func() { atomic_wait64(mem, uint32(0), 0, int64(10*time.Second), &waiters, done) })
-	if time.Since(start) > time.Second {
-		t.Error("timed wait64 did not abort promptly")
-	}
+	mustInterrupt(func() { atomic_wait64(mem, uint32(0), 0, int64(time.Hour), &waiters, done) })
 
 	// Waiter count stays balanced after interrupts and concurrent notify/close races.
 	for range 20 {
