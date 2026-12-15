@@ -702,29 +702,20 @@ func atomic_wait(addr, timeout int64, waiters *sync.Map, done <-chan struct{}, e
 	w.N++
 	w.Unlock()
 
-	var interrupted bool
-	if timeout < 0 {
-		if done == nil {
-			<-wait
-			return ok
-		}
-		select {
-		case <-wait:
-			return ok
-		case <-done:
-			interrupted = true
-		}
-	} else {
+	var expired <-chan time.Time
+	if timeout > 0 {
 		timer := time.NewTimer(time.Duration(timeout))
-		select {
-		case <-wait:
-			timer.Stop()
-			return ok
-		case <-done:
-			timer.Stop()
-			interrupted = true
-		case <-timer.C:
-		}
+		defer timer.Stop()
+		expired = timer.C
+	}
+
+	var interrupted bool
+	select {
+	case <-wait:
+		return ok
+	case <-done:
+		interrupted = true
+	case <-expired:
 	}
 
 	var res int32 = ok

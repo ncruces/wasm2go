@@ -26,8 +26,8 @@ func Test_interrupt(t *testing.T) {
 			defer func() { got = recover() }()
 			fn()
 		}()
-		if got != "interrupted" {
-			t.Fatalf(`got panic %#v, want "interrupted"`, got)
+		if got != interrupt_test.TrapInterrupted {
+			t.Fatalf("got panic %#v, want %q", got, interrupt_test.TrapInterrupted)
 		}
 	}
 
@@ -194,7 +194,7 @@ func Test_interrupt_codegen(t *testing.T) {
 	// Compatible with -noopt and -dwarfline, and absent when disabled.
 	translateFile("testdata/interrupt/interrupt.wasm", func() { *interrupt, *noopt = true, true })
 	translateFile("testdata/dwarfline/dwarfline.wasm", func() { *interrupt, *dwarfline, *output = true, true, "dwarfline.go" })
-	if _, src := translateFile("testdata/interrupt/interrupt.wasm", func() { *interrupt = false }); strings.Contains(src, "InterruptOn") || strings.Contains(src, `"context"`) {
+	if _, src := translateFile("testdata/interrupt/interrupt.wasm", func() { *interrupt = false }); strings.Contains(src, "InterruptOn") || strings.Contains(src, "TrapInterrupted") || strings.Contains(src, `"context"`) {
 		t.Error("interrupt code emitted when disabled")
 	}
 }

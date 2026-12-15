@@ -12,6 +12,7 @@ import (
 //	- a New function
 //	- a Memory interface alias
 //	- a MemoryLimits function
+//	- a TrapInterrupted constant
 //	- minMem and maxMem constants
 //	- a wasmMemory type
 //	- data constants (data+number)

@@ -157,7 +157,13 @@ func translate(r io.Reader, w io.Writer) error {
 		t.createModuleStruct(),
 		t.createNewFunc()}
 	if *interrupt {
-		decls = append(decls, t.createInterruptOnFunc())
+		decls = append(decls,
+			t.createInterruptOnFunc(),
+			&ast.GenDecl{
+				Tok: token.CONST,
+				Specs: []ast.Spec{&ast.ValueSpec{
+					Names:  []*ast.Ident{newID("TrapInterrupted")},
+					Values: []ast.Expr{&ast.BasicLit{Kind: token.STRING, Value: `"interrupted"`}}}}})
 	}
 	t.out.Decls = append(decls, t.out.Decls...)
 

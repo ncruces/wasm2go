@@ -47,6 +47,7 @@ func (m *Module) InterruptOn(ctx context.Context) func() bool {
 	})
 }
 
+const TrapInterrupted = "interrupted"
 const (
 	minMem = 1
 	maxMem = 65536
