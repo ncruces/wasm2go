@@ -6,8 +6,10 @@ import (
 	"bytes"
 	"context"
 	"go/ast"
+	"go/importer"
 	"go/parser"
 	"go/token"
+	"go/types"
 	"os"
 	"strings"
 	"testing"
@@ -123,6 +125,7 @@ func Test_interrupt(t *testing.T) {
 }
 
 func Test_interrupt_codegen(t *testing.T) {
+	conf := types.Config{Importer: importer.Default()}
 	translateFile := func(path string, fn func()) (*ast.File, string) {
 		t.Helper()
 		prevInt, prevNoopt, prevUnsafe, prevDwarf, prevOut := *interrupt, *noopt, *unsafe, *dwarfline, *output
@@ -139,9 +142,13 @@ func Test_interrupt_codegen(t *testing.T) {
 		if err := translate(in, &out); err != nil {
 			t.Fatal(err)
 		}
-		f, err := parser.ParseFile(token.NewFileSet(), "out.go", out.Bytes(), 0)
+		fset := token.NewFileSet()
+		f, err := parser.ParseFile(fset, "out.go", out.Bytes(), 0)
 		if err != nil {
 			t.Fatalf("%s: invalid Go: %v", path, err)
+		}
+		if _, err := conf.Check(f.Name.Name, fset, []*ast.File{f}, nil); err != nil {
+			t.Fatalf("%s: type check failed: %v", path, err)
 		}
 		return f, out.String()
 	}
