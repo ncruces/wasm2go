@@ -7,6 +7,8 @@ var (
 	m      struct{ X__stack_pointer func() *sptr_t }
 )
 
+const ptr_size = 4 // 4 or 8
+
 type (
 	sptr_t int32   // int32  or int64
 	uptr_t uint32  // uint32 or uint64
@@ -35,4 +37,8 @@ func load64(mem []byte, addr cptr_t) uint64 {
 
 func store64(mem []byte, addr cptr_t, val uint64) {
 	binary.LittleEndian.PutUint64(mem[addr:], val)
+}
+
+func storeptr(mem []byte, addr cptr_t, val uptr_t) {
+	binary.LittleEndian.PutUint32(mem[addr:], uint32(val))
 }

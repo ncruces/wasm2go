@@ -83,3 +83,27 @@ func Test_localtime_r(t *testing.T) {
 		}
 	}
 }
+
+func Test_gettimeofday(t *testing.T) {
+	memory = make([]byte, 1024)
+
+	if got := gettimeofday(0, 0); got != 0 {
+		t.Errorf("gettimeofday(0) = %d, want 0", got)
+	}
+
+	tv := sptr_t(16)
+	before := time.Now().Unix()
+	if got := gettimeofday(tv, 0); got != 0 {
+		t.Errorf("gettimeofday = %d, want 0", got)
+	}
+	after := time.Now().Unix()
+
+	sec := int64(load64(memory, cptr_t(tv)))
+	usec := load32(memory, cptr_t(tv+8))
+	if sec < before || sec > after {
+		t.Errorf("tv_sec = %d, want in [%d, %d]", sec, before, after)
+	}
+	if usec >= 1_000_000 {
+		t.Errorf("tv_usec = %d, want < 1000000", usec)
+	}
+}

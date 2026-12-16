@@ -48,7 +48,7 @@ func Test_strtol(t *testing.T) {
 	tests := []struct {
 		input  string
 		base   int32
-		want   int32
+		want   sptr_t
 		offset sptr_t
 	}{
 		{"12345", 10, 12345, 5},

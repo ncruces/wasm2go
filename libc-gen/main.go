@@ -75,12 +75,16 @@ func main() {
 		return
 	}
 
+	ptrSize := "4"
 	sptrType := "int32"
 	uptrType := "uint32"
+	storePtr := "store32"
 	invokeTypes['p'] = "int32"
 	if *m64 {
+		ptrSize = "8"
 		sptrType = "int64"
 		uptrType = "uint64"
+		storePtr = "store64"
 		invokeTypes['p'] = "int64"
 	}
 
@@ -152,8 +156,13 @@ func main() {
 		fd.Name = mangle.ID(fd.Name.Name, mangle.Internal)
 
 		astutil.Apply(fd, nil, func(c *astutil.Cursor) bool {
-			if call, ok := c.Node().(*ast.CallExpr); ok {
-				if id, ok := call.Fun.(*ast.Ident); ok && id.Name == "cptr_t" {
+			switch n := c.Node().(type) {
+			case *ast.Ident:
+				if n.Name == "ptr_size" {
+					c.Replace(&ast.BasicLit{Kind: token.INT, Value: ptrSize})
+				}
+			case *ast.CallExpr:
+				if id, ok := n.Fun.(*ast.Ident); ok && id.Name == "cptr_t" {
 					if *m64 {
 						id.Name = "ptr64"
 					} else {
@@ -195,6 +204,8 @@ func main() {
 					x.Name = sptrType
 				case "uptr_t", "cptr_t":
 					x.Name = uptrType
+				case "storeptr":
+					x.Name = storePtr
 				}
 			case *ast.SelectorExpr:
 				if id, ok := x.X.(*ast.Ident); ok {

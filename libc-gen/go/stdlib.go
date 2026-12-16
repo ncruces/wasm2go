@@ -25,12 +25,12 @@ func strtoull(s, endptr sptr_t, base int32) int64 {
 	return int64(strtoull_helper(s, endptr, base, 64))
 }
 
-func strtol(s, endptr sptr_t, base int32) int32 {
-	return int32(strtoll_helper(s, endptr, base, 32))
+func strtol(s, endptr sptr_t, base int32) sptr_t {
+	return sptr_t(strtoll_helper(s, endptr, base, ptr_size*8))
 }
 
-func strtoul(s, endptr sptr_t, base int32) int32 {
-	return int32(strtoull_helper(s, endptr, base, 32))
+func strtoul(s, endptr sptr_t, base int32) sptr_t {
+	return sptr_t(strtoull_helper(s, endptr, base, ptr_size*8))
 }
 
 func strtod_helper(s, endptr sptr_t, bitSize int) float64 {
@@ -54,7 +54,7 @@ func strtod_helper(s, endptr sptr_t, bitSize int) float64 {
 		if digits > 0 {
 			s += sptr_t(prefix + digits)
 		}
-		store32(memory, cptr_t(endptr), uint32(s))
+		storeptr(memory, cptr_t(endptr), uptr_t(s))
 	}
 	return val
 }
@@ -89,7 +89,7 @@ func strtoll_helper(s, endptr sptr_t, base int32, bitSize int) int64 {
 		if digits > 0 {
 			s += sptr_t(prefix + digits)
 		}
-		store32(memory, cptr_t(endptr), uint32(s))
+		storeptr(memory, cptr_t(endptr), uptr_t(s))
 	}
 	return val
 }
@@ -133,7 +133,7 @@ func strtoull_helper(s, endptr sptr_t, base int32, bitSize int) uint64 {
 		if digits > 0 {
 			s += sptr_t(prefix + digits)
 		}
-		store32(memory, cptr_t(endptr), uint32(s))
+		storeptr(memory, cptr_t(endptr), uptr_t(s))
 	}
 	return val
 }
