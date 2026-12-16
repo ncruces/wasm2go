@@ -10,7 +10,7 @@ WASI_SDK="$ROOT/libc-gen/tools/wasi-sdk/bin/"
 
 trap 'rm -f sjlj sjlj.wasm' EXIT
 
-"$WASI_SDK/clang" --target=wasm32 -ffreestanding -nostdlib -std=c23 -g0 -Oz \
+"$WASI_SDK/clang" --target="${1:-wasm32}" -ffreestanding -nostdlib -std=c23 -g0 -Oz \
 	-Wall -Wextra -Wno-unused-parameter -Wno-unused-function \
 	-o sjlj main.c "$LIBC/libc.c" "$LIBC/setjmp_em.c" -I"$LIBC" \
 	-mllvm -enable-emscripten-sjlj \
@@ -34,7 +34,7 @@ trap 'rm -f sjlj sjlj.wasm' EXIT
 	--enable-nontrapping-float-to-int --enable-sign-ext \
 	--enable-reference-types --enable-bulk-memory \
 	--enable-extended-const --enable-tail-call \
-	--enable-wide-arithmetic \
+	--enable-wide-arithmetic --enable-memory64 \
 	--strip --strip-producers
 
 go run "$ROOT/libc-gen" -wasm sjlj.wasm -o ../libc.go

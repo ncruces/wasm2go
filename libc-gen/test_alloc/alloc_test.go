@@ -14,12 +14,14 @@ type Memory = interface {
 	Grow(delta, max int64) int64
 }
 
+type intptr interface{ int32 | int64 }
+
 // Allocator provides a common interface across all 3 translated C allocators.
-type Allocator interface {
-	Xfree(ptr int32)
-	Xmalloc(size int32) int32
-	Xrealloc(ptr, size int32) int32
-	Xmemalign(align, size int32) int32
+type Allocator[T intptr] interface {
+	Xfree(ptr T)
+	Xmalloc(size T) T
+	Xrealloc(ptr, size T) T
+	Xmemalign(align, size T) T
 	Xmemory() Memory
 }
 
@@ -54,19 +56,15 @@ func FuzzDougLea(f *testing.F) {
 	})
 }
 
-func testWithAllocator(t *testing.T, a Allocator, data string) {
+func testWithAllocator[T intptr](t *testing.T, a Allocator[T], data string) {
 	t.Logf("Testing allocator: %T", a)
 
 	type activeAlloc struct {
-		ptr  int32
-		size int32
+		ptr  T
+		size T
 		id   uint32
 	}
-	var active []struct {
-		ptr  int32
-		size int32
-		id   uint32
-	}
+	var active []activeAlloc
 	var nextId uint32 = 1
 
 	// Process the fuzz data as a stream of allocator instructions.
@@ -77,7 +75,7 @@ func testWithAllocator(t *testing.T, a Allocator, data string) {
 
 		switch op % 4 {
 		case 0: // malloc
-			size := decodeSize(mag)
+			size := T(decodeSize(mag))
 			ptr := a.Xmalloc(size)
 			t.Logf("malloc(%d) = 0x%x", size, ptr)
 
@@ -113,7 +111,7 @@ func testWithAllocator(t *testing.T, a Allocator, data string) {
 
 			newMag := data[0]
 			data = data[1:]
-			newSize := decodeSize(newMag)
+			newSize := T(decodeSize(newMag))
 			if newSize == 0 {
 				newSize = 1 // Avoid C99 0-size realloc ambiguities across allocators
 			}
@@ -142,15 +140,15 @@ func testWithAllocator(t *testing.T, a Allocator, data string) {
 			alignMag := data[0]
 			data = data[1:]
 
-			size := decodeSize(mag)
-			align := decodeAlign(alignMag)
+			size := T(decodeSize(mag))
+			align := T(decodeAlign(alignMag))
 
 			ptr := a.Xmemalign(align, size)
 			t.Logf("memalign(%d, %d) = 0x%x", align, size, ptr)
 			mem := *a.Xmemory().Slice()
 
 			if ptr != 0 {
-				if uint32(ptr)&(uint32(align)-1) != 0 {
+				if uint64(ptr)&(uint64(align)-1) != 0 {
 					t.Fatalf("memalign returned unaligned pointer: %x (align %x)", ptr, align)
 				}
 				active = append(active, activeAlloc{ptr, size, nextId})
@@ -197,15 +195,15 @@ func decodeAlign(b byte) int32 {
 }
 
 // fill injects an allocation-specific repeating pattern.
-func fill(mem []byte, ptr, size int32, id uint32) {
-	for i := range size {
+func fill[T intptr](mem []byte, ptr, size T, id uint32) {
+	for i := T(0); i < size; i++ {
 		mem[ptr+i] = byte(id + uint32(i))
 	}
 }
 
 // verify checks if the allocation's pattern was corrupted or overwritten.
-func verify(mem []byte, ptr, size int32, id uint32, t *testing.T) {
-	for i := range size {
+func verify[T intptr](mem []byte, ptr, size T, id uint32, t *testing.T) {
+	for i := T(0); i < size; i++ {
 		expected := byte(id + uint32(i))
 		if mem[ptr+i] != expected {
 			t.Fatalf("Memory corruption detected at ptr %x offset %x: expected %x, got %x", ptr, i, expected, mem[ptr+i])

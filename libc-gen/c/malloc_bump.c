@@ -13,13 +13,14 @@
 
 #define PAGESIZE 65536
 #define ALIGN_SIZE alignof(max_align_t)
+#define CHUNK_SIZE_MAX __builtin_align_down((size_t)PTRDIFF_MAX, ALIGN_SIZE)
 
 extern char __heap_base[];
 extern char __heap_end[];
 
 static char* bump_free_beg = __heap_base;
 static char* bump_free_end = __heap_end;
-static char* bump_high_ptr = __heap_base;
+static char* bump_high_ptr;
 static char* bump_last_ptr;
 
 void free(void* ptr) {
@@ -33,12 +34,12 @@ void free(void* ptr) {
 }
 
 size_t malloc_good_size(size_t size) {
-  if (size == 0 || size > PTRDIFF_MAX) return size;
+  if (size == 0 || size > CHUNK_SIZE_MAX) return size;
   return __builtin_align_up(size, ALIGN_SIZE);
 }
 
 void* malloc(size_t size) {
-  if (size == 0 || size > PTRDIFF_MAX) return NULL;
+  if (size == 0 || size > CHUNK_SIZE_MAX) return NULL;
   size = __builtin_align_up(size, ALIGN_SIZE);
 
   for (;;) {
@@ -64,13 +65,14 @@ void* malloc(size_t size) {
   bump_free_beg += size;
   bump_last_ptr = res;
 #ifndef BUMP_NO_FREE
-  if (bump_free_beg > bump_high_ptr) bump_high_ptr = bump_free_beg;
+  char* high = (char*)res + (size - 1);
+  if (high > bump_high_ptr) bump_high_ptr = high;
 #endif
   return res;
 }
 
 void* memalign(size_t align, size_t size) {
-  if (size == 0 || size > PTRDIFF_MAX) return NULL;
+  if (size == 0 || size > CHUNK_SIZE_MAX) return NULL;
   if (__builtin_popcountg(align) != 1) return NULL;
   if (align <= ALIGN_SIZE) return malloc(size);
 
@@ -129,9 +131,9 @@ void* calloc(size_t nelem, size_t elsize) {
   char* res = malloc(need);
 #ifndef BUMP_NO_FREE
   // Clear memory that might've been reclaimed.
-  if (res != NULL && res < high) {
+  if (res != NULL && res <= high) {
     size_t dirty = high - res;
-    __builtin_memset(res, 0, dirty < need ? dirty : need);
+    __builtin_memset(res, 0, dirty < need ? dirty + 1 : need);
   }
 #endif
   return res;

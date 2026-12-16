@@ -16,12 +16,19 @@ type Module struct {
 
 func New() *Module {
 	m := new(Module)
-	m.memory = make([]byte, 0x20000)
+	m.memory = make([]byte, minMem<<16)
 	memory_init(m.memory, data0, uint32(65536), 0, len(data0))
 	return m
 }
 
-const maxMem = 1024
+const (
+	minMem = 2
+	maxMem = 1024
+)
+
+func MemoryLimits() (min, max int64) {
+	return minMem, maxMem
+}
 
 type Memory = interface {
 	Slice() *[]byte
@@ -43,22 +50,22 @@ func (m *Module) Xfree(v0 int32) {
 		if v0 == 0 {
 			return
 		}
-		t0 := int32(load32(mem, uint64(65548)))
+		t0 := int32(load32(mem, uint64(65544)))
 		if v0 != t0 {
 			return
 		}
 		store32(mem, uint64(65536), uint32(v0))
-		store32(mem, uint64(65548), uint32(0))
+		store32(mem, uint64(65544), uint32(0))
 	}
 }
 func (m *Module) Xmalloc(v0 int32) int32 {
 	var v1, v2, v3, v4, v5, v6 int32
 	mem := m.memory
 	{
-		if v0 <= int32(0) {
+		if uint32(v0-int32(0x7ffffff1)) < uint32(i32(-0x7ffffff0)) {
 			goto l0
 		}
-		v3 = (v0 + int32(15)) & int32(-16)
+		v3 = (v0 + int32(15)) & int32(0x7ffffff0)
 		t0 := int32(load32(mem, uint64(65540)))
 		v1 = t0
 		t1 := int32(load32(mem, uint64(65536)))
@@ -82,18 +89,19 @@ func (m *Module) Xmalloc(v0 int32) int32 {
 					store32(mem, uint64(65536), uint32(v0))
 					v1 = (v4 + v6) << 16
 					store32(mem, uint64(65540), uint32(v1))
-					store32(mem, uint64(65548), uint32(0))
+					store32(mem, uint64(65544), uint32(0))
 					v2 = v0
 					goto l2
 				}
 				store32(mem, uint64(65540), uint32(v1+v5&int32(-65536)))
 			}
-			store32(mem, uint64(65548), uint32(v2))
+			store32(mem, uint64(65544), uint32(v2))
 			v0 = v2 + v3
 			store32(mem, uint64(65536), uint32(v0))
-			t4 := int32(load32(mem, uint64(65544)))
-			if uint32(t4) < uint32(v0) {
-				store32(mem, uint64(65544), uint32(v0))
+			v0 = v0 - int32(1)
+			t4 := int32(load32(mem, uint64(65548)))
+			if uint32(v0) > uint32(t4) {
+				store32(mem, uint64(65548), uint32(v0))
 			}
 			return v2
 		}
@@ -104,7 +112,7 @@ l0:
 func (m *Module) Xmemalign(v0, v1 int32) int32 {
 	var v2, v3 int32
 	{
-		if v1 <= int32(0) {
+		if uint32(v1-int32(1)) > uint32(0x7fffffef) {
 			goto l0
 		}
 		if int32(bits.OnesCount32(uint32(v0))) != int32(1) {
@@ -120,7 +128,7 @@ func (m *Module) Xmemalign(v0, v1 int32) int32 {
 			goto l0
 		}
 		v2 = (v0 + v3 - int32(1)) & (int32(0) - v0)
-		store32(m.memory, uint64(65548), uint32(v2))
+		store32(m.memory, uint64(65544), uint32(v2))
 		store32(m.memory, uint64(65536), uint32((v1+v2+int32(15))&int32(-16)))
 	}
 l0:
@@ -135,15 +143,15 @@ func (m *Module) Xrealloc(v0, v1 int32) int32 {
 	mem := m.memory
 	{
 		if v1 == 0 {
-			t1 := int32(load32(mem, uint64(65548)))
+			t1 := int32(load32(mem, uint64(65544)))
 			if v0 != t1 {
 				goto l0
 			}
 			store32(mem, uint64(65536), uint32(v0))
-			store32(mem, uint64(65548), uint32(0))
+			store32(mem, uint64(65544), uint32(0))
 			return int32(0)
 		}
-		t2 := int32(load32(mem, uint64(65548)))
+		t2 := int32(load32(mem, uint64(65544)))
 		v2 = t2
 		if uint32(v1) > uint32(16) {
 			goto l1
@@ -254,6 +262,9 @@ func store32[T uint32 | uint64](mem []byte, addr T, val uint32) {
 	*(*uint32)(unsafe.Add(unsafe.Pointer(unsafe.SliceData(mem)), uintptr(addr))) = val
 }
 
+//go:nosplit
+func i32(x int32) int32 { return x }
+
 func memory_grow(mem *[]byte, delta, max int64) int64 {
 	buf := *mem
 	len := len(buf)
@@ -286,4 +297,4 @@ func memory_copy[T uint32 | uint64](mem []byte, dest, src, n T) {
 	copy(mem[x:y:len(mem)], mem[z:w:len(mem)])
 }
 
-const data0 = "\x10\x00\x01\x00\x00\x00\x02\x00\x10\x00\x01"
+const data0 = "\x10\x00\x01\x00\x00\x00\x02"

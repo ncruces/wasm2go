@@ -43,11 +43,15 @@ typedef struct block_header {
   size_t size;  // Tags on low bits.
 } block_header_t;
 
-#define BLOCK_BIT_FREE (1U << 0)
-#define BLOCK_BIT_PREV_FREE (1U << 1)
+#define BLOCK_BIT_FREE ((size_t)1 << 0)
+#define BLOCK_BIT_PREV_FREE ((size_t)1 << 1)
 #define BLOCK_TAG_MASK (ALIGN_SIZE - 1)
 
-static_assert(ALIGN_LOG2 >= 2, "needed to store 2 tag bits");
+static_assert(ALIGN_LOG2 >= 2, "need to store 2 tag bits");
+static_assert(sizeof(BLOCK_BIT_FREE) == sizeof(size_t),
+              "need full-width bitwise ops");
+static_assert(sizeof(BLOCK_BIT_PREV_FREE) == sizeof(size_t),
+              "need full-width bitwise ops");
 
 // Intrusive list overlays the payload for free blocks.
 typedef struct free_block {
@@ -65,6 +69,16 @@ typedef struct free_block {
 
 // Minimum usable user payload (at the minimum block size).
 #define BLOCK_PAYLOAD_MIN (BLOCK_SIZE_MIN - sizeof(block_header_t))
+
+// Maximum block size whose size class does not round up past PTRDIFF_MAX.
+#define BLOCK_SIZE_MAX \
+  ((size_t)PTRDIFF_MAX - (size_t)PTRDIFF_MAX / (2 * SL_INDEX_COUNT))
+
+// Maximum usable user payload (at the maximum block size).
+#define BLOCK_PAYLOAD_MAX (BLOCK_SIZE_MAX - sizeof(block_header_t))
+
+static_assert(BLOCK_SIZE_MAX + 2 * PAGESIZE <= PTRDIFF_MAX,
+              "need pool growth to fit in ptrdiff_t");
 
 // Minumum usable pool size (enought to hold one minimally sized block and an
 // empty sentinel block).
@@ -345,7 +359,7 @@ void free(void* ptr) {
 }
 
 void* malloc(size_t size) {
-  if (size == 0 || size > PTRDIFF_MAX) return NULL;
+  if (size == 0 || size > BLOCK_PAYLOAD_MAX) return NULL;
 
   size_t block_size = tlsf_request_to_block_size(size);
 
@@ -384,7 +398,7 @@ void* realloc(void* ptr, size_t size) {
     free(ptr);
     return NULL;
   }
-  if (size > PTRDIFF_MAX) return NULL;
+  if (size > BLOCK_PAYLOAD_MAX) return NULL;
 
   block_header_t* block = tlsf_payload_to_block(ptr);
   size_t old_size = tlsf_block_get_size(block);
@@ -421,7 +435,7 @@ void* realloc(void* ptr, size_t size) {
 }
 
 void* memalign(size_t align, size_t size) {
-  if (size == 0 || size > PTRDIFF_MAX) return NULL;
+  if (size == 0 || size > BLOCK_PAYLOAD_MAX) return NULL;
   if (__builtin_popcountg(align) != 1) return NULL;
   if (align <= ALIGN_SIZE) return malloc(size);
 
@@ -482,7 +496,7 @@ size_t malloc_usable_size(void* ptr) {
 }
 
 size_t malloc_good_size(size_t size) {
-  if (size == 0 || size > PTRDIFF_MAX) return size;
+  if (size == 0 || size > BLOCK_PAYLOAD_MAX) return size;
   return tlsf_request_to_block_size(size) - sizeof(block_header_t);
 }
 

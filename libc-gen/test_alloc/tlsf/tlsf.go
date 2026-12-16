@@ -17,12 +17,19 @@ type Module struct {
 
 func New() *Module {
 	m := new(Module)
-	m.memory = make([]byte, 0x20000)
+	m.memory = make([]byte, minMem<<16)
 	m.___stack_pointer = int32(65536)
 	return m
 }
 
-const maxMem = 1024
+const (
+	minMem = 2
+	maxMem = 1024
+)
+
+func MemoryLimits() (min, max int64) {
+	return minMem, maxMem
+}
 
 type Memory = interface {
 	Slice() *[]byte
@@ -52,7 +59,7 @@ func (m *Module) Xfree(v0 int32) {
 	}
 	return
 l0:
-	panic("unreachable")
+	panic("wasm2go: unreachable")
 }
 func (m *Module) _tlsf_block_free(v0 int32) {
 	var v1, v2, v3, v4, v5 int32
@@ -169,83 +176,81 @@ l0:
 	m.___stack_pointer = v2 + int32(16)
 }
 func (m *Module) Xmalloc(v0 int32) int32 {
-	var v1, v2, v3, v4 int32
+	var v1, v2, v3, v4, v5 int32
 	mem := m.memory
 	{
-		if v0 <= int32(0) {
+		if uint32(v0-int32(0x7bfffffd)) < uint32(i32(-0x7bfffffc)) {
 			goto l0
 		}
-		v2 = (v0 + int32(19)) & int32(-16)
-		t0 := m._tlsf_find_free_block(v2)
+		v1 = (v0 + int32(19)) & int32(0x7ffffff0)
+		t0 := m._tlsf_find_free_block(v1)
 		mem = m.memory
-		v1 = t0
-		if v1 == 0 {
+		v0 = t0
+		if v0 == 0 {
 			var p1 int32
-			if uint32(v0) >= uint32(237) {
-				v0 = int32(bits.LeadingZeros32(uint32(v2)))
-				p1 = (i32_shr_u(int32(0x7ffffff), v0) + v2) & i32_shr_s(int32(-0x8000000), v0)
+			if uint32(v1) >= uint32(256) {
+				t2 := v1
+				v0 = int32(bits.LeadingZeros32(uint32(v1)))
+				p1 = (t2 + i32_shr_u(int32(0x7ffffff), v0)) & i32_shr_s(int32(-0x8000000), v0)
 			} else {
-				p1 = v2
+				p1 = v1
 			}
-			v1 = int32(uint32(p1+int32(65555)) >> 16)
-			t2 := int32(memory_grow(&m.memory, int64(v1), maxMem))
+			v2 = int32(uint32(p1+int32(65555)) >> 16)
+			t3 := int32(memory_grow(&m.memory, int64(v2), maxMem))
 			mem = m.memory
-			v0 = t2
+			v0 = t3
 			if v0 == int32(-1) {
 				goto l0
 			}
-			v1 = (v0 + v1) << 16
-			t3 := v1
-			v0 = v0 << 16
+			v2 = (v0 + v2) << 16
 			t4 := int32(load32(mem, uint64(67240)))
-			var p5 int32
-			if v0 == t4 {
-				p5 = 1
+			t5 := v2
+			v4 = t4
+			t6 := v4
+			v3 = v0 << 16
+			p7 := int32(12)
+			if t6 == v3 {
+				p7 = int32(-4)
 			}
-			v3 = p5
-			p6 := int32(12)
-			if v3 != 0 {
-				p6 = int32(-4)
-			}
-			v0 = p6 + v0
-			if t3-v0 >= int32(20) {
-				v4 = v1 - int32(4)
-				store32(mem, uint64(uint32(v4)), uint32(0))
-				t8 := v0
-				var p7 int32
-				if v3 != 0 {
-					t9 := int32(load32(mem, uint64(uint32(v0))))
-					p7 = t9 & int32(15)
+			v0 = p7 + v3
+			if t5-v0 >= int32(20) {
+				v5 = v2 - int32(4)
+				store32(mem, uint64(uint32(v5)), uint32(0))
+				t9 := v0
+				var p8 int32
+				if v3 == v4 {
+					t10 := int32(load32(mem, uint64(uint32(v0))))
+					p8 = t10 & int32(15)
 				} else {
-					p7 = int32(0)
+					p8 = int32(0)
 				}
-				store32(mem, uint64(uint32(t8)), uint32(p7|(v4-v0)))
+				store32(mem, uint64(uint32(t9)), uint32(p8|(v5-v0)))
 				m._tlsf_block_free(v0)
 				mem = m.memory
-				store32(mem, uint64(67240), uint32(v1))
+				store32(mem, uint64(67240), uint32(v2))
 			}
-			t10 := m._tlsf_find_free_block(v2)
+			t11 := m._tlsf_find_free_block(v1)
 			mem = m.memory
-			v1 = t10
-			if v1 == 0 {
+			v0 = t11
+			if v0 == 0 {
 				goto l1
 			}
 		}
-		m._tlsf_remove_free_block(v1)
+		m._tlsf_remove_free_block(v0)
 		mem = m.memory
-		t11 := int32(load32(mem, uint64(uint32(v1))))
-		t12 := v1
-		v0 = t11
-		store32(mem, uint64(uint32(t12)), uint32(v0&int32(-2)))
-		v0 = v1 + v0&int32(-16)
-		t13 := int32(load32(mem, uint64(uint32(v0))))
-		store32(mem, uint64(uint32(v0)), uint32(t13&int32(-3)))
-		t14 := m._tlsf_block_split(v1, v2)
-		v0 = t14
-		if v0 != 0 {
-			m._tlsf_block_free(v0)
+		t12 := int32(load32(mem, uint64(uint32(v0))))
+		t13 := v0
+		v2 = t12
+		store32(mem, uint64(uint32(t13)), uint32(v2&int32(-2)))
+		v2 = v0 + v2&int32(-16)
+		t14 := int32(load32(mem, uint64(uint32(v2))))
+		store32(mem, uint64(uint32(v2)), uint32(t14&int32(-3)))
+		t15 := m._tlsf_block_split(v0, v1)
+		v1 = t15
+		if v1 != 0 {
+			m._tlsf_block_free(v1)
 		}
-		v3 = v1 + int32(4)
+		v3 = v0 + int32(4)
 		if v3&int32(15) != 0 {
 			goto l1
 		}
@@ -253,7 +258,7 @@ func (m *Module) Xmalloc(v0 int32) int32 {
 l0:
 	return v3
 l1:
-	panic("unreachable")
+	panic("wasm2go: unreachable")
 }
 func (m *Module) _tlsf_find_free_block(v0 int32) int32 {
 	var v1, v2, v3 int32
@@ -294,7 +299,7 @@ func (m *Module) _tlsf_block_split(v0, v1 int32) int32 {
 		v3 = v2&int32(-16) - v1
 		if uint32(v3) >= uint32(16) {
 			if v1&int32(15) != 0 {
-				panic("unreachable")
+				panic("wasm2go: unreachable")
 			}
 			store32(mem, uint64(uint32(v0)), uint32(v2&int32(15)|v1))
 			v4 = v0 + v1
@@ -309,7 +314,7 @@ func (m *Module) _tlsf_mapping(v0, v1, v2, v3 int32) {
 	{
 		if uint32(v0) <= uint32(255) {
 			if v0&int32(15) != 0 {
-				panic("unreachable")
+				panic("wasm2go: unreachable")
 			}
 			store32(mem, uint64(uint32(v2)), uint32(0))
 			store32(mem, uint64(uint32(v3)), uint32(int32(uint32(v0)>>4)))
@@ -352,7 +357,7 @@ func (m *Module) Xrealloc(v0, v1 int32) int32 {
 	}
 	mem := m.memory
 	{
-		if v1 < int32(0) {
+		if uint32(v1) > uint32(0x7bfffffc) {
 			goto l0
 		}
 		if v0&int32(15) != 0 {
@@ -364,7 +369,7 @@ func (m *Module) Xrealloc(v0, v1 int32) int32 {
 		if v3&int32(1) != 0 {
 			goto l1
 		}
-		v4 = (v1 + int32(19)) & int32(-16)
+		v4 = (v1 + int32(19)) & int32(0x7ffffff0)
 		t2 := v4
 		v3 = v3 & int32(-16)
 		if uint32(t2) <= uint32(v3) {
@@ -425,14 +430,14 @@ func (m *Module) Xrealloc(v0, v1 int32) int32 {
 l0:
 	return v5
 l1:
-	panic("unreachable")
+	panic("wasm2go: unreachable")
 l2:
 	return v0
 }
 func (m *Module) Xmemalign(v0, v1 int32) int32 {
 	var v2, v3, v4, v5, v6 int32
 	{
-		if v1 <= int32(0) {
+		if uint32(v1-int32(1)) > uint32(0x7bfffffb) {
 			goto l0
 		}
 		if int32(bits.OnesCount32(uint32(v0))) != int32(1) {
@@ -442,12 +447,8 @@ func (m *Module) Xmemalign(v0, v1 int32) int32 {
 			t0 := m.Xmalloc(v1)
 			return t0
 		}
-		v6 = (v1 + int32(19)) & int32(-16)
-		v3 = v6 - int32(4)
-		v5 = v3 + v0
-		if uint32(v5) < uint32(v3) {
-			goto l0
-		}
+		v4 = (v1 + int32(19)) & int32(0x7ffffff0)
+		v5 = v4 + v0 - int32(4)
 		t1 := m.Xmalloc(v5)
 		v2 = t1
 		if v2 == 0 {
@@ -462,12 +463,12 @@ func (m *Module) Xmemalign(v0, v1 int32) int32 {
 			goto l1
 		}
 		{
-			v4 = v0 - int32(1)
-			if v4&v2 == 0 {
+			v6 = v0 - int32(1)
+			if v6&v2 == 0 {
 				v0 = v3
 				goto l2
 			}
-			v0 = (v2 + v4 + int32(16)) & (int32(0) - v0)
+			v0 = (v2 + v6 + int32(16)) & (int32(0) - v0)
 			if uint32(v0+v1) > uint32(v2+v5) {
 				goto l1
 			}
@@ -479,20 +480,20 @@ func (m *Module) Xmemalign(v0, v1 int32) int32 {
 			m._tlsf_block_free(v3)
 		}
 	l2:
-		t4 := m._tlsf_block_split(v0, v6)
+		t4 := m._tlsf_block_split(v0, v4)
 		v1 = t4
 		if v1 != 0 {
 			m._tlsf_block_free(v1)
 		}
-		v4 = v0 + int32(4)
-		if v4&int32(15) != 0 {
+		v3 = v0 + int32(4)
+		if v3&int32(15) != 0 {
 			goto l1
 		}
 	}
 l0:
-	return v4
+	return v3
 l1:
-	panic("unreachable")
+	panic("wasm2go: unreachable")
 }
 func (m *Module) Xmemory() Memory {
 	return &m.wasmMemory
@@ -560,6 +561,9 @@ func store32[T uint32 | uint64](mem []byte, addr T, val uint32) {
 	_ = mem[uint64(addr)+3]
 	*(*uint32)(unsafe.Add(unsafe.Pointer(unsafe.SliceData(mem)), uintptr(addr))) = val
 }
+
+//go:nosplit
+func i32(x int32) int32 { return x }
 
 //go:nosplit
 func i32_shl(x, y int32) int32 {

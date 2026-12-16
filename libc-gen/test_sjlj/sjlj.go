@@ -20,7 +20,7 @@ type Module struct {
 func New() *Module {
 	m := new(Module)
 	m.t0 = make([]any, 2)
-	m.memory = make([]byte, 0x20000)
+	m.memory = make([]byte, minMem<<16)
 	m.elements = [][]any{{m._emscripten_longjmp}}
 	table_init(m.t0, m.elements[0], int32(1), 0, len(m.elements[0]))
 	m.elements[0] = nil
@@ -28,7 +28,14 @@ func New() *Module {
 	return m
 }
 
-const maxMem = 65536
+const (
+	minMem = 2
+	maxMem = 65536
+)
+
+func MemoryLimits() (min, max int64) {
+	return minMem, maxMem
+}
 
 type Memory = interface {
 	Slice() *[]byte
@@ -79,7 +86,7 @@ l2:
 			}
 			if p4 == 0 {
 				m._emscripten_longjmp(v0, v2)
-				panic("unreachable")
+				panic("wasm2go: unreachable")
 			}
 			store32(mem, uint64(65552), uint32(v2))
 		}

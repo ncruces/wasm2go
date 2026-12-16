@@ -16,11 +16,18 @@ type Module struct {
 
 func New() *Module {
 	m := new(Module)
-	m.memory = make([]byte, 0x20000)
+	m.memory = make([]byte, minMem<<16)
 	return m
 }
 
-const maxMem = 1024
+const (
+	minMem = 2
+	maxMem = 1024
+)
+
+func MemoryLimits() (min, max int64) {
+	return minMem, maxMem
+}
 
 type Memory = interface {
 	Slice() *[]byte
@@ -1553,7 +1560,7 @@ func (m *Module) Xmalloc(v0 int32) int32 {
 		return v0
 	}
 l1:
-	panic("unreachable")
+	panic("wasm2go: unreachable")
 l2:
 	return v0 + int32(8)
 }
@@ -2129,7 +2136,7 @@ func (m *Module) Xfree(v0 int32) {
 	}
 	return
 l1:
-	panic("unreachable")
+	panic("wasm2go: unreachable")
 }
 func (m *Module) Xrealloc(v0, v1 int32) int32 {
 	var v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13 int32
@@ -2428,7 +2435,7 @@ func (m *Module) Xrealloc(v0, v1 int32) int32 {
 			goto l3
 		}
 	l1:
-		panic("unreachable")
+		panic("wasm2go: unreachable")
 	l3:
 		v2 = v5
 	l2:
@@ -2963,7 +2970,7 @@ func (m *Module) _dispose_chunk(v0, v1 int32) {
 	}
 	return
 l2:
-	panic("unreachable")
+	panic("wasm2go: unreachable")
 }
 func (m *Module) Xmemalign(v0, v1 int32) int32 {
 	var v2, v3, v4, v5, v6 int32
@@ -3078,7 +3085,7 @@ func (m *Module) _sbrk(v0 int32) int32 {
 		}
 		return p2
 	}
-	panic("unreachable")
+	panic("wasm2go: unreachable")
 }
 func (m *Module) Xmemory() Memory {
 	return &m.wasmMemory
