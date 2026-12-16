@@ -47,14 +47,32 @@ For `libc-gen` functions implemented in Go:
 - Crucially, guest undefined behavior cannot break the sandbox:
   host memory beyond `len(memory)` is never read or written to.
 
-### Non-Goals & In-Sandbox Corruption
+### Non-Goals & Limitations
 
-The sandbox boundary isolates the host from the guest (and guests from one another).
+The sandbox boundary isolates the host from the guest
+(and `Module` instances from one another,
+unless they explicitly share memory, tables, or globals).
 
-It does **not** make unsafe C/C++ code bug-free:
-- Data *inside* linear memory can still be corrupted by vulnerabilities in the original C/C++ code.
-- Logic bugs, infinite loops, memory leaks, and intentional traps inside the guest module
+It does **not** make unsafe C/C++ code bug-free or replace OS-process isolation:
+- **In-sandbox corruption:** Data *inside* linear memory
+  (including the C shadow stack, heap, and static data)
+  can still be corrupted by vulnerabilities in the original C/C++ code.
+  Avoid reusing a single `Module` instance across mutually untrusted tenants.
+- **Traps & instance state:** Traps surface as Go panics.
+  Callers that `recover()` **must** discard the `Module` instance
+  (and any shared state), as it may be left inconsistent.
+- **Concurrency:** `Module` instances (and anything they might share,
+  except shared memory) are not goroutine-safe;
+  concurrent access without synchronization causes Go data races,
+  which can break memory safety.
+- **Availability / DoS:** Logic bugs, infinite loops, memory exhaustion,
+  and goroutine stack exhaustion from unbounded recursion
   are outside the sandbox's protection scope.
+- **Side channels:** Because the guest runs in the host's address space,
+  timing and transient-execution attacks are out of scope.
+- **Untrusted Wasm:** The threat model is trusted but possibly buggy C/C++,
+  exploited by the untrusted data it consumes.
+  Translating untrusted or invalid Wasm is out of scope.
 
 ## Reporting Policy ("As Is")
 
