@@ -12,6 +12,7 @@ import (
 //	- a New function
 //	- a Memory interface alias
 //	- a MemoryLimits function
+//	- a TrapInterrupted constant
 //	- minMem and maxMem constants
 //	- a wasmMemory type
 //	- data constants (data+number)
@@ -26,6 +27,9 @@ import (
 //	- exports (X-prefixed)
 //	- elements
 //	- memory
+//	- done
+//	- interrupt
+//	- InterruptOn
 //
 // Method code may have:
 //  - module selector (m)

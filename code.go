@@ -190,6 +190,9 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 				// Bitwise not makes the zero value useful (not a loop).
 				childBlk.loopPos = ^len(blk.body.List)
 				stmt = childBlk.body
+				if *interrupt {
+					childBlk.emit(checkInterrupt())
+				}
 
 			case 0x04: // if
 				// We need to remember the if statement
@@ -378,6 +381,10 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 			blk.unreachable = true // After switch.
 
 		case 0x10, 0x11, 0x12, 0x13: // call, call_indirect, return_call, return_call_indirect
+			if !blk.unreachable {
+				fn.callsFns = true
+			}
+
 			var fun ast.Expr
 			var typ funcType
 
