@@ -671,7 +671,7 @@ func atomic_wait(addr, timeout int64, waiters *sync.Map, done <-chan struct{}, e
 	)
 
 	if waiters == nil {
-		panic("expected shared memory")
+		panic("wasm2go: expected shared memory")
 	}
 	if timeout == 0 {
 		if !equal() {
@@ -695,7 +695,7 @@ func atomic_wait(addr, timeout int64, waiters *sync.Map, done <-chan struct{}, e
 		w.C = make(chan struct{}, min(math.MaxInt, math.MaxUint32))
 	case w.N >= cap(w.C):
 		w.Unlock()
-		panic("too many waiters")
+		panic("wasm2go: too many waiters")
 	}
 
 	wait := w.C
@@ -728,7 +728,7 @@ func atomic_wait(addr, timeout int64, waiters *sync.Map, done <-chan struct{}, e
 	}
 	w.Unlock()
 	if interrupted {
-		panic("interrupted")
+		panic("wasm2go: interrupted")
 	}
 	return res
 }
@@ -743,7 +743,7 @@ func atomic_ptr8[T uint32 | uint64](mem []byte, addr T) (ptr *uint32, shift uint
 //go:nosplit
 func atomic_ptr16[T uint32 | uint64](mem []byte, addr T) (ptr *uint32, shift uint32) {
 	if uint32(addr)&1 != 0 {
-		panic("unaligned atomic")
+		panic("wasm2go: unaligned atomic")
 	}
 	ptr = (*uint32)(unsafe.Pointer(&mem[addr&^3]))
 	shift = (uint32(addr) & 3) * 8
@@ -753,7 +753,7 @@ func atomic_ptr16[T uint32 | uint64](mem []byte, addr T) (ptr *uint32, shift uin
 //go:nosplit
 func atomic_ptr32[T uint32 | uint64](mem []byte, addr T) *uint32 {
 	if uint32(addr)&3 != 0 {
-		panic("unaligned atomic")
+		panic("wasm2go: unaligned atomic")
 	}
 	return (*uint32)(unsafe.Pointer(&mem[addr]))
 }
@@ -761,7 +761,7 @@ func atomic_ptr32[T uint32 | uint64](mem []byte, addr T) *uint32 {
 //go:nosplit
 func atomic_ptr64[T uint32 | uint64](mem []byte, addr T) *uint64 {
 	if uint32(addr)&7 != 0 {
-		panic("unaligned atomic")
+		panic("wasm2go: unaligned atomic")
 	}
 	return (*uint64)(unsafe.Pointer(&mem[addr]))
 }

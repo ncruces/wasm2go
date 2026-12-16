@@ -100,7 +100,7 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 				fn.emit(&ast.ExprStmt{
 					X: &ast.CallExpr{
 						Fun:  newID("panic"),
-						Args: []ast.Expr{&ast.BasicLit{Kind: token.STRING, Value: `"unreachable"`}}}})
+						Args: []ast.Expr{&ast.BasicLit{Kind: token.STRING, Value: `"wasm2go: unreachable"`}}}})
 				blk.unreachable = true
 			}
 

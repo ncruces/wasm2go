@@ -154,7 +154,7 @@ func i64(x int64) int64 { return x }
 //go:nosplit
 func i32_neg_s(x int32) int32 {
 	if x == math.MinInt32 {
-		panic("integer overflow")
+		panic("wasm2go: integer overflow")
 	}
 	return -x
 }

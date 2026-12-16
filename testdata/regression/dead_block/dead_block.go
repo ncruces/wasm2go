@@ -10,13 +10,13 @@ func New() *Module {
 	return m
 }
 func (m *Module) Xdead_block() int32 {
-	panic("unreachable")
+	panic("wasm2go: unreachable")
 }
 func (m *Module) Xdead_loop() int32 {
-	panic("unreachable")
+	panic("wasm2go: unreachable")
 }
 func (m *Module) Xdead_if() int32 {
-	panic("unreachable")
+	panic("wasm2go: unreachable")
 }
 func (m *Module) Xlive_outer_dead_inner() int32 {
 	var p0 int32

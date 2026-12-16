@@ -47,7 +47,7 @@ func (m *Module) InterruptOn(ctx context.Context) func() bool {
 	})
 }
 
-const TrapInterrupted = "interrupted"
+const TrapInterrupted = "wasm2go: interrupted"
 const (
 	minMem = 1
 	maxMem = 65536
@@ -86,7 +86,7 @@ func (m *Module) Xdead_call(v0 int32) int32 {
 func (m *Module) Xspin() {
 l0:
 	if m.interrupt.Load() {
-		panic("interrupted")
+		panic("wasm2go: interrupted")
 	}
 	goto l0
 }
@@ -98,7 +98,7 @@ func (m *Module) Xsum_loop(v0 int32) int32 {
 l0:
 	{
 		if m.interrupt.Load() {
-			panic("interrupted")
+			panic("wasm2go: interrupted")
 		}
 		v2 = p2
 		if v2 <= int32(0) {
@@ -112,14 +112,14 @@ l0:
 }
 func (m *Module) Xmem_loop(v0 int32) int32 {
 	if m.interrupt.Load() {
-		panic("interrupted")
+		panic("wasm2go: interrupted")
 	}
 	var v1, v2 int32
 	mem := m.memory
 l0:
 	{
 		if m.interrupt.Load() {
-			panic("interrupted")
+			panic("wasm2go: interrupted")
 		}
 		if v1 >= v0 {
 			return v2
@@ -135,7 +135,7 @@ l0:
 }
 func (m *Module) Xrecurse(v0 int32) int32 {
 	if m.interrupt.Load() {
-		panic("interrupted")
+		panic("wasm2go: interrupted")
 	}
 	var p0 int32
 	if v0 == 0 {
@@ -148,7 +148,7 @@ func (m *Module) Xrecurse(v0 int32) int32 {
 }
 func (m *Module) Xindirect(v0 int32) int32 {
 	if m.interrupt.Load() {
-		panic("interrupted")
+		panic("wasm2go: interrupted")
 	}
 	var p0 int32
 	if v0 == 0 {
@@ -161,7 +161,7 @@ func (m *Module) Xindirect(v0 int32) int32 {
 }
 func (m *Module) Xtail_call(v0 int32) int32 {
 	if m.interrupt.Load() {
-		panic("interrupted")
+		panic("wasm2go: interrupted")
 	}
 	if v0 == 0 {
 		return int32(0)
@@ -170,7 +170,7 @@ func (m *Module) Xtail_call(v0 int32) int32 {
 }
 func (m *Module) Xtail_call_indirect(v0 int32) int32 {
 	if m.interrupt.Load() {
-		panic("interrupted")
+		panic("wasm2go: interrupted")
 	}
 	if v0 == 0 {
 		return int32(0)

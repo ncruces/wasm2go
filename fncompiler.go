@@ -775,7 +775,7 @@ func checkInterrupt() ast.Stmt {
 				&ast.ExprStmt{
 					X: &ast.CallExpr{
 						Fun:  newID("panic"),
-						Args: []ast.Expr{&ast.BasicLit{Kind: token.STRING, Value: `"interrupted"`}}}}}}}
+						Args: []ast.Expr{&ast.BasicLit{Kind: token.STRING, Value: `"wasm2go: interrupted"`}}}}}}}
 }
 
 // Constructs a type conversion, first to types[0], then to types[1] and so on.

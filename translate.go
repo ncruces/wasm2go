@@ -163,7 +163,7 @@ func translate(r io.Reader, w io.Writer) error {
 				Tok: token.CONST,
 				Specs: []ast.Spec{&ast.ValueSpec{
 					Names:  []*ast.Ident{newID("TrapInterrupted")},
-					Values: []ast.Expr{&ast.BasicLit{Kind: token.STRING, Value: `"interrupted"`}}}}})
+					Values: []ast.Expr{&ast.BasicLit{Kind: token.STRING, Value: `"wasm2go: interrupted"`}}}}})
 	}
 	t.out.Decls = append(decls, t.out.Decls...)
 

@@ -1111,8 +1111,8 @@ func Test_atomic_wait_done(t *testing.T) {
 			defer func() { got = recover() }()
 			fn()
 		}()
-		if got != "interrupted" {
-			t.Fatalf(`got panic %#v, want "interrupted"`, got)
+		if got != "wasm2go: interrupted" {
+			t.Fatalf(`got panic %#v, want "wasm2go: interrupted"`, got)
 		}
 	}
 
@@ -1148,7 +1148,7 @@ func Test_atomic_wait_done(t *testing.T) {
 		go func() { defer wg.Done(); close(done) }()
 		func() {
 			defer func() {
-				if r := recover(); r != nil && r != "interrupted" {
+				if r := recover(); r != nil && r != "wasm2go: interrupted" {
 					t.Errorf("unexpected panic: %v", r)
 				}
 			}()

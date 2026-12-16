@@ -48,7 +48,7 @@ func ptr64(x int64) uint64 { return uint64(x) >> (uint64(x) >> 63) }
 //go:nosplit
 func i32_div_s(x, y int32) int32 {
 	if y == -1 && x == math.MinInt32 {
-		panic("integer overflow")
+		panic("wasm2go: integer overflow")
 	}
 	return x / y
 }
@@ -56,7 +56,7 @@ func i32_div_s(x, y int32) int32 {
 //go:nosplit
 func i64_div_s(x, y int64) int64 {
 	if y == -1 && x == math.MinInt64 {
-		panic("integer overflow")
+		panic("wasm2go: integer overflow")
 	}
 	return x / y
 }
@@ -64,7 +64,7 @@ func i64_div_s(x, y int64) int64 {
 //go:nosplit
 func i32_neg_s(x int32) int32 {
 	if x == math.MinInt32 {
-		panic("integer overflow")
+		panic("wasm2go: integer overflow")
 	}
 	return -x
 }
@@ -72,7 +72,7 @@ func i32_neg_s(x int32) int32 {
 //go:nosplit
 func i64_neg_s(x int64) int64 {
 	if x == math.MinInt64 {
-		panic("integer overflow")
+		panic("wasm2go: integer overflow")
 	}
 	return -x
 }
@@ -212,9 +212,9 @@ func i32_trunc_f64_s(f float64) int32 {
 	x := math.Trunc(f)
 	switch {
 	case f != f:
-		panic("invalid conversion to integer")
+		panic("wasm2go: invalid conversion to integer")
 	case x < math.MinInt32 || x > math.MaxInt32:
-		panic("integer overflow")
+		panic("wasm2go: integer overflow")
 	}
 	return int32(x)
 }
@@ -224,9 +224,9 @@ func i32_trunc_f32_s(f float32) int32 {
 	x := math.Trunc(float64(f))
 	switch {
 	case f != f:
-		panic("invalid conversion to integer")
+		panic("wasm2go: invalid conversion to integer")
 	case x < math.MinInt32 || x > math.MaxInt32:
-		panic("integer overflow")
+		panic("wasm2go: integer overflow")
 	}
 	return int32(x)
 }
@@ -236,9 +236,9 @@ func i32_trunc_f64_u(f float64) int32 {
 	x := math.Trunc(f)
 	switch {
 	case f != f:
-		panic("invalid conversion to integer")
+		panic("wasm2go: invalid conversion to integer")
 	case x < 0 || x > math.MaxUint32:
-		panic("integer overflow")
+		panic("wasm2go: integer overflow")
 	}
 	return int32(uint32(x))
 }
@@ -248,9 +248,9 @@ func i32_trunc_f32_u(f float32) int32 {
 	x := math.Trunc(float64(f))
 	switch {
 	case f != f:
-		panic("invalid conversion to integer")
+		panic("wasm2go: invalid conversion to integer")
 	case x < 0 || x > math.MaxUint32:
-		panic("integer overflow")
+		panic("wasm2go: integer overflow")
 	}
 	return int32(uint32(x))
 }
@@ -260,9 +260,9 @@ func i64_trunc_f64_s(f float64) int64 {
 	x := math.Trunc(f)
 	switch {
 	case f != f:
-		panic("invalid conversion to integer")
+		panic("wasm2go: invalid conversion to integer")
 	case x < math.MinInt64 || x >= math.MaxInt64:
-		panic("integer overflow")
+		panic("wasm2go: integer overflow")
 	}
 	return int64(x)
 }
@@ -272,9 +272,9 @@ func i64_trunc_f32_s(f float32) int64 {
 	x := math.Trunc(float64(f))
 	switch {
 	case f != f:
-		panic("invalid conversion to integer")
+		panic("wasm2go: invalid conversion to integer")
 	case x < math.MinInt64 || x >= math.MaxInt64:
-		panic("integer overflow")
+		panic("wasm2go: integer overflow")
 	}
 	return int64(x)
 }
@@ -284,9 +284,9 @@ func i64_trunc_f64_u(f float64) int64 {
 	x := math.Trunc(f)
 	switch {
 	case f != f:
-		panic("invalid conversion to integer")
+		panic("wasm2go: invalid conversion to integer")
 	case x < 0 || x >= math.MaxUint64:
-		panic("integer overflow")
+		panic("wasm2go: integer overflow")
 	}
 	return int64(uint64(x))
 }
@@ -296,9 +296,9 @@ func i64_trunc_f32_u(f float32) int64 {
 	x := math.Trunc(float64(f))
 	switch {
 	case f != f:
-		panic("invalid conversion to integer")
+		panic("wasm2go: invalid conversion to integer")
 	case x < 0 || x >= math.MaxUint64:
-		panic("integer overflow")
+		panic("wasm2go: integer overflow")
 	}
 	return int64(uint64(x))
 }
