@@ -7,9 +7,7 @@ import (
 
 func memchr(s sptr_t, c int32, n sptr_t) sptr_t {
 	b := memory[uptr_t(s):]
-	if uint64(uptr_t(n)) < uint64(len(b)) {
-		b = b[:uptr_t(n)]
-	}
+	b = b[:min(uint64(len(b)), uint64(uptr_t(n)))]
 	if i := bytes.IndexByte(b, byte(c)); i >= 0 {
 		return s + sptr_t(i)
 	}
