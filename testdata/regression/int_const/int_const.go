@@ -109,7 +109,7 @@ func (m *Module) Xconv_neg0() float32 {
 	return -float32(i32(0))
 }
 func (m *Module) Xload8_neg() int32 {
-	t0 := int32(m.memory[uint32(i32(-1))])
+	t0 := int32(m.memory[uint64(uint32(i32(-1)))])
 	return t0
 }
 func (m *Module) Xload8_off() int32 {
@@ -117,11 +117,11 @@ func (m *Module) Xload8_off() int32 {
 	return t0
 }
 func (m *Module) Xload32_neg() int32 {
-	t0 := int32(load32(m.memory, uint32(i32(-1))))
+	t0 := int32(load32(m.memory, uint64(uint32(i32(-1)))))
 	return t0
 }
 func (m *Module) Xstore8_neg() {
-	m.memory[uint32(i32(-1))] = byte(i32(511))
+	m.memory[uint64(uint32(i32(-1)))] = byte(i32(511))
 }
 func (m *Module) Xtable_get_neg() int32 {
 	t0 := m.t0[i32(-1)]

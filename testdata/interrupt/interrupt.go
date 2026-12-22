@@ -124,8 +124,8 @@ l0:
 		if v1 >= v0 {
 			return v2
 		}
-		t0 := int32(mem[uint32(v1)])
-		t1 := int32(mem[uint32(v1+int32(1))])
+		t0 := int32(mem[uint64(uint32(v1))])
+		t1 := int32(mem[uint64(uint32(v1+int32(1)))])
 		t2 := fn1(t1)
 		mem = m.memory
 		v2 = v2 + (t0 + t2)

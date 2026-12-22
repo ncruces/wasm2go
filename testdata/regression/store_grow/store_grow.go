@@ -38,8 +38,8 @@ func (m *Module) fn0() int32 {
 func (m *Module) Xtest() int32 {
 	t0 := m.fn0()
 	mem := m.memory
-	store32(mem, uint32(0), uint32(t0))
-	t1 := int32(load32(mem, uint32(0)))
+	store32(mem, uint64(0), uint32(t0))
+	t1 := int32(load32(mem, uint64(0)))
 	return t1
 }
 func (m *Module) Xgrow_mid() int32 {
@@ -49,8 +49,8 @@ func (m *Module) Xgrow_mid() int32 {
 	v0 = t0 << 16
 	t1 := m.fn0()
 	mem = m.memory
-	store32(mem, uint32(v0), uint32(t1))
-	t2 := int32(load32(mem, uint32(v0)))
+	store32(mem, uint64(uint32(v0)), uint32(t1))
+	t2 := int32(load32(mem, uint64(uint32(v0))))
 	return t2
 }
 func (m *Module) Xsize() int32 {
