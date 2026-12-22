@@ -60,14 +60,12 @@ func (m *Module) Xsize() int32 {
 
 //go:nosplit
 func load32[T uint32 | uint64](mem []byte, addr T) uint32 {
-	a := uint64(addr)
-	return binary.LittleEndian.Uint32(mem[:0:len(mem)][a : a+4 : a+4])
+	return binary.LittleEndian.Uint32(mem[uint64(addr) : uint64(addr)+4 : len(mem)])
 }
 
 //go:nosplit
 func store32[T uint32 | uint64](mem []byte, addr T, val uint32) {
-	a := uint64(addr)
-	binary.LittleEndian.PutUint32(mem[:0:len(mem)][a:a+4:a+4], val)
+	binary.LittleEndian.PutUint32(mem[uint64(addr):uint64(addr)+4:len(mem)], val)
 }
 
 func memory_grow(mem *[]byte, delta, max int64) int64 {

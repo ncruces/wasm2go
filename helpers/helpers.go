@@ -461,38 +461,32 @@ func i64_mul_wide_s(x, y int64) (int64, int64) {
 
 //go:nosplit
 func load16[T uint32 | uint64](mem []byte, addr T) uint16 {
-	a := uint64(addr)
-	return binary.LittleEndian.Uint16(mem[:0:len(mem)][a : a+2 : a+2])
+	return binary.LittleEndian.Uint16(mem[uint64(addr) : uint64(addr)+2 : len(mem)])
 }
 
 //go:nosplit
 func store16[T uint32 | uint64](mem []byte, addr T, val uint16) {
-	a := uint64(addr)
-	binary.LittleEndian.PutUint16(mem[:0:len(mem)][a:a+2:a+2], val)
+	binary.LittleEndian.PutUint16(mem[uint64(addr):uint64(addr)+2:len(mem)], val)
 }
 
 //go:nosplit
 func load32[T uint32 | uint64](mem []byte, addr T) uint32 {
-	a := uint64(addr)
-	return binary.LittleEndian.Uint32(mem[:0:len(mem)][a : a+4 : a+4])
+	return binary.LittleEndian.Uint32(mem[uint64(addr) : uint64(addr)+4 : len(mem)])
 }
 
 //go:nosplit
 func store32[T uint32 | uint64](mem []byte, addr T, val uint32) {
-	a := uint64(addr)
-	binary.LittleEndian.PutUint32(mem[:0:len(mem)][a:a+4:a+4], val)
+	binary.LittleEndian.PutUint32(mem[uint64(addr):uint64(addr)+4:len(mem)], val)
 }
 
 //go:nosplit
 func load64[T uint32 | uint64](mem []byte, addr T) uint64 {
-	a := uint64(addr)
-	return binary.LittleEndian.Uint64(mem[:0:len(mem)][a : a+8 : a+8])
+	return binary.LittleEndian.Uint64(mem[uint64(addr) : uint64(addr)+8 : len(mem)])
 }
 
 //go:nosplit
 func store64[T uint32 | uint64](mem []byte, addr T, val uint64) {
-	a := uint64(addr)
-	binary.LittleEndian.PutUint64(mem[:0:len(mem)][a:a+8:a+8], val)
+	binary.LittleEndian.PutUint64(mem[uint64(addr):uint64(addr)+8:len(mem)], val)
 }
 
 // Bulk memory operations.
@@ -543,9 +537,7 @@ func memory_fill[T uint32 | uint64](mem []byte, dest T, val int32, n T) {
 }
 
 func memory_zero[T uint32 | uint64](mem []byte, dest, n T) {
-	x := uint64(dest)
-	y := x + uint64(n)
-	clear(mem[x:y:len(mem)])
+	clear(mem[uint64(dest) : uint64(dest)+uint64(n) : len(mem)])
 }
 
 func table_init[T1, T2, T3 int | int32 | int64](tab, elems []any, dest T1, src T2, n T3) {
