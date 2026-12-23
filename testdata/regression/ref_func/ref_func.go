@@ -17,7 +17,7 @@ func fn0() int32 {
 func fn1(v0 int32) int32 {
 	return v0
 }
-func (m *Module) Xselect_null(v0 int32) int32 {
+func fn2(v0 int32) int32 {
 	t0 := any(fn0)
 	p1 := t0
 	if v0 != 0 {
@@ -29,7 +29,7 @@ func (m *Module) Xselect_null(v0 int32) int32 {
 	}
 	return p2
 }
-func (m *Module) Xloop_sigs(v0 int32) int32 {
+func fn3(v0 int32) int32 {
 	t0 := any(fn0)
 	var p1 int32
 	p2 := t0
@@ -48,4 +48,10 @@ l0:
 		p1 = p4
 	}
 	return p1
+}
+func (m *Module) Xloop_sigs(v0 int32) int32 {
+	return fn3(v0)
+}
+func (m *Module) Xselect_null(v0 int32) int32 {
+	return fn2(v0)
 }

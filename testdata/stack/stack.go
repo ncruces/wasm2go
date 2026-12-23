@@ -12,11 +12,11 @@ func New() *Module {
 func fn0(v0, v1 int32) int32 {
 	return v0 - v1
 }
-func (m *Module) Xstack_func_call() int32 {
+func fn1() int32 {
 	t0 := fn0(int32(91), int32(23))
 	return t0
 }
-func (m *Module) Xgreater(v0, v1 int32) int32 {
+func fn2(v0, v1 int32) int32 {
 	var p0 int32
 	if v0 > v1 {
 		p0 = int32(1)
@@ -25,15 +25,27 @@ func (m *Module) Xgreater(v0, v1 int32) int32 {
 	}
 	return p0
 }
-func (m *Module) Xtwo_a_plus_b(v0, v1 int32) int32 {
+func fn3(v0, v1 int32) int32 {
 	var v2 int32
 	t0 := v1
 	v2 = v0
 	return t0 + v2 + v2
 }
-func (m *Module) Xtee_for_two(v0, v1 int32) (int32, int32) {
+func fn4(v0, v1 int32) (int32, int32) {
 	var v2 int32
 	t0 := v0
 	v2 = v0 + v1
 	return t0 + v2, v2
+}
+func (m *Module) Xgreater(v0, v1 int32) int32 {
+	return fn2(v0, v1)
+}
+func (m *Module) Xstack_func_call() int32 {
+	return fn1()
+}
+func (m *Module) Xtee_for_two(v0, v1 int32) (int32, int32) {
+	return fn4(v0, v1)
+}
+func (m *Module) Xtwo_a_plus_b(v0, v1 int32) int32 {
+	return fn3(v0, v1)
 }

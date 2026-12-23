@@ -31,31 +31,40 @@ type wasmMemory struct {
 	memory []byte
 }
 
-func (m *Module) fn0() int32 {
+func fn0(m *Module) int32 {
 	_ = int32(memory_grow(&m.memory, int64(1), maxMem))
 	return int32(12345)
 }
-func (m *Module) Xtest() int32 {
-	t0 := m.fn0()
+func fn1(m *Module) int32 {
+	t0 := fn0(m)
 	mem := m.memory
 	store32(mem, uint32(0), uint32(t0))
 	t1 := int32(load32(mem, uint32(0)))
 	return t1
 }
-func (m *Module) Xgrow_mid() int32 {
+func fn2(m *Module) int32 {
 	var v0 int32
 	mem := m.memory
 	t0 := int32(len(mem) >> 16)
 	v0 = t0 << 16
-	t1 := m.fn0()
+	t1 := fn0(m)
 	mem = m.memory
 	store32(mem, uint32(v0), uint32(t1))
 	t2 := int32(load32(mem, uint32(v0)))
 	return t2
 }
-func (m *Module) Xsize() int32 {
+func fn3(m *Module) int32 {
 	t0 := int32(len(m.memory) >> 16)
 	return t0
+}
+func (m *Module) Xgrow_mid() int32 {
+	return fn2(m)
+}
+func (m *Module) Xsize() int32 {
+	return fn3(m)
+}
+func (m *Module) Xtest() int32 {
+	return fn1(m)
 }
 
 //go:nosplit

@@ -10,9 +10,11 @@ import (
 	"github.com/ncruces/wasm2go/internal/mangle"
 )
 
-var modRecvList = &ast.FieldList{List: []*ast.Field{{
+var modField = &ast.Field{
 	Names: []*ast.Ident{newID("m")},
-	Type:  &ast.StarExpr{X: newID("Module")}}}}
+	Type:  &ast.StarExpr{X: newID("Module")}}
+
+var modRecvList = &ast.FieldList{List: []*ast.Field{modField}}
 
 func (t *translator) createModuleStruct() ast.Decl {
 	var fields []*ast.Field
@@ -344,7 +346,7 @@ func (t *translator) createNewFunc() ast.Decl {
 	// Call start function.
 	if t.start != 0 {
 		body.List = append(body.List, &ast.ExprStmt{
-			X: &ast.CallExpr{Fun: t.functions[^t.start].call}})
+			X: t.functions[^t.start].callExpr()})
 	}
 
 	body.List = append(body.List, &ast.ReturnStmt{Results: []ast.Expr{newID("m")}})
@@ -461,7 +463,7 @@ func (t *translator) createHostInterfaces() []ast.Decl {
 		var typ ast.Expr
 		switch imp.kind {
 		case externFunction:
-			typ = imp.fnType.toAST(true)
+			typ = imp.fnType.toAST("v")
 		case externTable: // *[]any
 			typ = &ast.FuncType{Results: &ast.FieldList{List: []*ast.Field{{Type: &ast.StarExpr{X: &ast.ArrayType{Elt: newID("any")}}}}}}
 		case externGlobal: // *type
@@ -606,16 +608,13 @@ func (t *translator) createExportMethods() []ast.Decl {
 
 		switch exp.kind {
 		case externFunction:
-			fn := t.functions[exp.index]
-			if name == fn.decl.Name.Name {
-				continue
-			}
-
-			decl.Type = fn.typ.toAST(true)
-			call := &ast.CallExpr{Fun: fn.call}
+			fn := &t.functions[exp.index]
+			decl.Type = fn.typ.toAST("v")
+			args := make([]ast.Expr, len(fn.typ.params))
 			for i := range fn.typ.params {
-				call.Args = append(call.Args, localVar(i))
+				args[i] = localVar(i)
 			}
+			call := fn.callExpr(args...)
 			if len(fn.typ.results) == 0 {
 				decl.Body.List = []ast.Stmt{&ast.ExprStmt{X: call}}
 			} else {

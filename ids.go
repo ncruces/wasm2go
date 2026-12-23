@@ -23,7 +23,6 @@ import (
 // Module members may have:
 //	- tables (t+number or _-prefixed)
 //	- globals (g+number or _-prefixed)
-//	- functions (fn+number or _-prefixed)
 //	- exports (X-prefixed)
 //	- elements
 //	- memory
@@ -31,10 +30,11 @@ import (
 //	- interrupt
 //	- InterruptOn
 //
-// Method code may have:
-//  - module selector (m)
+// Function code may have:
+//  - module pointer (m)
 //	- local memory slice (mem)
 //	- local variables, arguments (v+number)
+//	- closure arguments (a+number)
 //	- materialized temporaries (t+number)
 //	- temporary variables (p+number)
 //	- labels (l+number)
@@ -56,6 +56,10 @@ func dataID[T interface{ int | uint64 }](i T) *ast.Ident {
 
 func localVar[T interface{ int | uint64 }](i T) *ast.Ident {
 	return newID("v" + strconv.Itoa(int(i)))
+}
+
+func argVar(i int) *ast.Ident {
+	return newID("a" + strconv.Itoa(i))
 }
 
 func tempVal(i int) *ast.Ident {

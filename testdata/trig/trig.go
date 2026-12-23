@@ -40,7 +40,7 @@ func (m *wasmMemory) Slice() *[]byte {
 func (m *wasmMemory) Grow(delta, max int64) int64 {
 	return memory_grow(&m.memory, delta, min(max, maxMem))
 }
-func (m *Module) Xsin(v0 float64) float64 {
+func fn0(v0 float64) float64 {
 	var v1, v2 float64
 	var v3 int32
 	var v4 int64
@@ -97,6 +97,9 @@ l0:
 }
 func (m *Module) Xmemory() Memory {
 	return &m.wasmMemory
+}
+func (m *Module) Xsin(v0 float64) float64 {
+	return fn0(v0)
 }
 
 //go:nosplit

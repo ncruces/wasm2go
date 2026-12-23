@@ -20,7 +20,11 @@ func New() *Module {
 	m := new(Module)
 	m.t0 = make([]any, 2)
 	m.memory = make([]byte, minMem<<16)
-	m.elements = [][]any{{m.Xindirect, m.Xtail_call_indirect}}
+	m.elements = [][]any{{func(a0 int32) int32 {
+		return fn8(m, a0)
+	}, func(a0 int32) int32 {
+		return fn10(m, a0)
+	}}}
 	table_init(m.t0, m.elements[0], int32(0), 0, len(m.elements[0]))
 	m.elements[0] = nil
 	return m
@@ -71,26 +75,26 @@ func (m *wasmMemory) Slice() *[]byte {
 func (m *wasmMemory) Grow(delta, max int64) int64 {
 	return memory_grow(&m.memory, delta, min(max, maxMem))
 }
-func (m *Module) Xleaf(v0 int32) int32 {
+func fn0(v0 int32) int32 {
 	return v0 + int32(1)
 }
 func fn1(v0 int32) int32 {
 	return v0 + int32(1)
 }
-func (m *Module) Xdead_loop(v0 int32) int32 {
+func fn2(v0 int32) int32 {
 	return v0
 }
-func (m *Module) Xdead_call(v0 int32) int32 {
+func fn3(v0 int32) int32 {
 	return v0
 }
-func (m *Module) Xspin() {
+func fn4(m *Module) {
 l0:
 	if m.interrupt.Load() {
 		panic("wasm2go: interrupted")
 	}
 	goto l0
 }
-func (m *Module) Xsum_loop(v0 int32) int32 {
+func fn5(m *Module, v0 int32) int32 {
 	var v1, v2 int32
 	t1 := v0
 	var _ int32
@@ -110,7 +114,7 @@ l0:
 		goto l0
 	}
 }
-func (m *Module) Xmem_loop(v0 int32) int32 {
+func fn6(m *Module, v0 int32) int32 {
 	if m.interrupt.Load() {
 		panic("wasm2go: interrupted")
 	}
@@ -133,7 +137,7 @@ l0:
 		goto l0
 	}
 }
-func (m *Module) Xrecurse(v0 int32) int32 {
+func fn7(m *Module, v0 int32) int32 {
 	if m.interrupt.Load() {
 		panic("wasm2go: interrupted")
 	}
@@ -141,12 +145,12 @@ func (m *Module) Xrecurse(v0 int32) int32 {
 	if v0 == 0 {
 		p0 = int32(0)
 	} else {
-		t1 := m.Xrecurse(v0 - int32(1))
+		t1 := fn7(m, v0-int32(1))
 		p0 = int32(1) + t1
 	}
 	return p0
 }
-func (m *Module) Xindirect(v0 int32) int32 {
+func fn8(m *Module, v0 int32) int32 {
 	if m.interrupt.Load() {
 		panic("wasm2go: interrupted")
 	}
@@ -159,16 +163,16 @@ func (m *Module) Xindirect(v0 int32) int32 {
 	}
 	return p0
 }
-func (m *Module) Xtail_call(v0 int32) int32 {
+func fn9(m *Module, v0 int32) int32 {
 	if m.interrupt.Load() {
 		panic("wasm2go: interrupted")
 	}
 	if v0 == 0 {
 		return int32(0)
 	}
-	return m.Xtail_call(v0 - int32(1))
+	return fn9(m, v0-int32(1))
 }
-func (m *Module) Xtail_call_indirect(v0 int32) int32 {
+func fn10(m *Module, v0 int32) int32 {
 	if m.interrupt.Load() {
 		panic("wasm2go: interrupted")
 	}
@@ -177,8 +181,38 @@ func (m *Module) Xtail_call_indirect(v0 int32) int32 {
 	}
 	return m.t0[uint(1)].(func(int32) int32)(v0 - int32(1))
 }
+func (m *Module) Xdead_call(v0 int32) int32 {
+	return fn3(v0)
+}
+func (m *Module) Xdead_loop(v0 int32) int32 {
+	return fn2(v0)
+}
+func (m *Module) Xindirect(v0 int32) int32 {
+	return fn8(m, v0)
+}
+func (m *Module) Xleaf(v0 int32) int32 {
+	return fn0(v0)
+}
+func (m *Module) Xmem_loop(v0 int32) int32 {
+	return fn6(m, v0)
+}
 func (m *Module) Xmemory() Memory {
 	return &m.wasmMemory
+}
+func (m *Module) Xrecurse(v0 int32) int32 {
+	return fn7(m, v0)
+}
+func (m *Module) Xspin() {
+	fn4(m)
+}
+func (m *Module) Xsum_loop(v0 int32) int32 {
+	return fn5(m, v0)
+}
+func (m *Module) Xtail_call(v0 int32) int32 {
+	return fn9(m, v0)
+}
+func (m *Module) Xtail_call_indirect(v0 int32) int32 {
+	return fn10(m, v0)
 }
 
 func memory_grow(mem *[]byte, delta, max int64) int64 {

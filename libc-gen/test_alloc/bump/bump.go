@@ -44,7 +44,7 @@ func (m *wasmMemory) Slice() *[]byte {
 func (m *wasmMemory) Grow(delta, max int64) int64 {
 	return memory_grow(&m.memory, delta, min(max, maxMem))
 }
-func (m *Module) Xfree(v0 int32) {
+func _free(m *Module, v0 int32) {
 	mem := m.memory
 	{
 		if v0 == 0 {
@@ -58,7 +58,7 @@ func (m *Module) Xfree(v0 int32) {
 		store32(mem, uint64(65544), uint32(0))
 	}
 }
-func (m *Module) Xmalloc(v0 int32) int32 {
+func _malloc(m *Module, v0 int32) int32 {
 	var v1, v2, v3, v4, v5, v6 int32
 	mem := m.memory
 	{
@@ -109,7 +109,7 @@ func (m *Module) Xmalloc(v0 int32) int32 {
 l0:
 	return int32(0)
 }
-func (m *Module) Xmemalign(v0, v1 int32) int32 {
+func _memalign(m *Module, v0, v1 int32) int32 {
 	var v2, v3 int32
 	{
 		if uint32(v1-int32(1)) > uint32(0x7fffffef) {
@@ -119,10 +119,10 @@ func (m *Module) Xmemalign(v0, v1 int32) int32 {
 			goto l0
 		}
 		if uint32(v0) <= uint32(16) {
-			t0 := m.Xmalloc(v1)
+			t0 := _malloc(m, v1)
 			return t0
 		}
-		t1 := m.Xmalloc(v0 + v1 - int32(16))
+		t1 := _malloc(m, v0+v1-int32(16))
 		v3 = t1
 		if v3 == 0 {
 			goto l0
@@ -134,10 +134,10 @@ func (m *Module) Xmemalign(v0, v1 int32) int32 {
 l0:
 	return v2
 }
-func (m *Module) Xrealloc(v0, v1 int32) int32 {
+func _realloc(m *Module, v0, v1 int32) int32 {
 	var v2, v3 int32
 	if v0 == 0 {
-		t0 := m.Xmalloc(v1)
+		t0 := _malloc(m, v1)
 		return t0
 	}
 	mem := m.memory
@@ -166,7 +166,7 @@ func (m *Module) Xrealloc(v0, v1 int32) int32 {
 		if v0 == v2 {
 			store32(mem, uint64(65536), uint32(v0))
 		}
-		t4 := m.Xmalloc(v1)
+		t4 := _malloc(m, v1)
 		mem = m.memory
 		v2 = t4
 		if v2 == 0 {
@@ -195,8 +195,20 @@ func (m *Module) Xrealloc(v0, v1 int32) int32 {
 l0:
 	return v2
 }
+func (m *Module) Xfree(v0 int32) {
+	_free(m, v0)
+}
+func (m *Module) Xmalloc(v0 int32) int32 {
+	return _malloc(m, v0)
+}
+func (m *Module) Xmemalign(v0, v1 int32) int32 {
+	return _memalign(m, v0, v1)
+}
 func (m *Module) Xmemory() Memory {
 	return &m.wasmMemory
+}
+func (m *Module) Xrealloc(v0, v1 int32) int32 {
+	return _realloc(m, v0, v1)
 }
 
 // Compiler error if endianess is unknown.

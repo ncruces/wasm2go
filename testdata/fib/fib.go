@@ -9,7 +9,7 @@ func New() *Module {
 	m := new(Module)
 	return m
 }
-func (m *Module) Xfibonacci(v0 int64) int64 {
+func fn0(v0 int64) int64 {
 	var v1, v2 int64
 	p0 := int64(0)
 	if v0 > int64(0) {
@@ -33,4 +33,7 @@ l0:
 		p1 = p2
 	}
 	return p1
+}
+func (m *Module) Xfibonacci(v0 int64) int64 {
+	return fn0(v0)
 }

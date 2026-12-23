@@ -9,7 +9,7 @@ func New() *Module {
 	m := new(Module)
 	return m
 }
-func (m *Module) Xexpr_before_loop(v0 int32) int32 {
+func fn0(v0 int32) int32 {
 	t0 := v0
 l0:
 	v0 = v0 + int32(1)
@@ -18,7 +18,7 @@ l0:
 	}
 	return t0
 }
-func (m *Module) Xcond_before_loop(v0 int32) int32 {
+func fn1(v0 int32) int32 {
 	var p0 int32
 	if v0 == 0 {
 		p0 = 1
@@ -29,4 +29,10 @@ l0:
 		goto l0
 	}
 	return p0
+}
+func (m *Module) Xcond_before_loop(v0 int32) int32 {
+	return fn1(v0)
+}
+func (m *Module) Xexpr_before_loop(v0 int32) int32 {
+	return fn0(v0)
 }

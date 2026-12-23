@@ -8,7 +8,7 @@
     (i32.add (local.get $x) (i32.const 1))
   )
 
-  ;; Pure internal leaf helper: keeps RemoveReceiver working under -interrupt.
+  ;; Pure internal leaf helper: keeps RemoveModuleParam working under -interrupt.
   (func $pure_helper (param $x i32) (result i32)
     (i32.add (local.get $x) (i32.const 1))
   )

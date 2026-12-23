@@ -21,13 +21,16 @@ type Xenv = interface {
 	Xfn(v0 int32)
 }
 
-func (m *Module) fn0(v0 int32) {
+func fn0(m *Module, v0 int32) {
 	m._env.Xfn(v0)
 }
-func (m *Module) Xtee_self_loop(v0 int32) {
+func fn1(m *Module, v0 int32) {
 l0:
-	m.fn0(v0)
+	fn0(m, v0)
 	if v0 != 0 {
 		goto l0
 	}
+}
+func (m *Module) Xtee_self_loop(v0 int32) {
+	fn1(m, v0)
 }

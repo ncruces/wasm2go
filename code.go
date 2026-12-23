@@ -385,6 +385,7 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 				fn.callsFns = true
 			}
 
+			var target *funcCompiler
 			var fun ast.Expr
 			var typ funcType
 
@@ -395,8 +396,7 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 					return err
 				}
 
-				target := &t.functions[index]
-				fun = target.call
+				target = &t.functions[index]
 				typ = target.typ
 
 			default: // call_indirect, return_call_indirect
@@ -418,7 +418,7 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 				typ = t.types[typeIdx]
 				fun = &ast.TypeAssertExpr{
 					X:    &ast.IndexExpr{X: tab, Index: convert(idx, "uint")},
-					Type: typ.toAST(false)}
+					Type: typ.toAST("")}
 			}
 
 			args := make([]ast.Expr, len(typ.params))
@@ -426,7 +426,12 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 				args[i] = fn.pop()
 			}
 
-			call := &ast.CallExpr{Fun: fun, Args: args}
+			var call *ast.CallExpr
+			if target != nil {
+				call = target.callExpr(args...)
+			} else {
+				call = &ast.CallExpr{Fun: fun, Args: args}
+			}
 
 			switch opcode {
 			case 0x12, 0x13: // return_call, return_call_indirect
@@ -1126,7 +1131,7 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 				return err
 			}
 			// Push to materialize the reference.
-			fn.push(convert(t.functions[index].call, "any"))
+			fn.push(convert(t.functions[index].refExpr(), "any"))
 
 		case 0xfb: // GC
 			code, err := readLEB128(t.in)

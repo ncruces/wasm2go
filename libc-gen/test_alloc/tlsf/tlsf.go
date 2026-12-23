@@ -45,7 +45,7 @@ func (m *wasmMemory) Slice() *[]byte {
 func (m *wasmMemory) Grow(delta, max int64) int64 {
 	return memory_grow(&m.memory, delta, min(max, maxMem))
 }
-func (m *Module) Xfree(v0 int32) {
+func _free(m *Module, v0 int32) {
 	if v0 != 0 {
 		if v0&int32(15) != 0 {
 			goto l0
@@ -55,13 +55,13 @@ func (m *Module) Xfree(v0 int32) {
 		if t0&int32(1) != 0 {
 			goto l0
 		}
-		m._tlsf_block_free(v0)
+		_tlsf_block_free(m, v0)
 	}
 	return
 l0:
 	panic("wasm2go: unreachable")
 }
-func (m *Module) _tlsf_block_free(v0 int32) {
+func _tlsf_block_free(m *Module, v0 int32) {
 	var v1, v2, v3, v4, v5 int32
 	t0 := m.___stack_pointer
 	v4 = t0 - int32(16)
@@ -73,7 +73,7 @@ func (m *Module) _tlsf_block_free(v0 int32) {
 	v3 = t2 + v2&int32(-16)
 	t3 := int32(load32(mem, uint64(uint32(v3))))
 	if t3&int32(1) != 0 {
-		m._tlsf_remove_free_block(v3)
+		_tlsf_remove_free_block(m, v3)
 		mem = m.memory
 		t4 := int32(load32(mem, uint64(uint32(v3))))
 		t5 := int32(load32(mem, uint64(uint32(v0))))
@@ -92,7 +92,7 @@ func (m *Module) _tlsf_block_free(v0 int32) {
 		}
 		t8 := int32(load32(mem, uint64(uint32(v0-int32(4)))))
 		v1 = v0 - t8
-		m._tlsf_remove_free_block(v1)
+		_tlsf_remove_free_block(m, v1)
 		mem = m.memory
 		t9 := int32(load32(mem, uint64(uint32(v0))))
 		t10 := int32(load32(mem, uint64(uint32(v1))))
@@ -109,7 +109,7 @@ l0:
 	t13 := int32(load32(mem, uint64(uint32(v3))))
 	store32(mem, uint64(uint32(v3)), uint32(t13|int32(2)))
 	t14 := int32(load32(mem, uint64(uint32(v1))))
-	m._tlsf_mapping(t14&int32(-16), int32(1), v4+int32(12), v4+int32(8))
+	_tlsf_mapping(m, t14&int32(-16), int32(1), v4+int32(12), v4+int32(8))
 	mem = m.memory
 	t15 := int32(load32(mem, uint64(uint32(v4))+12))
 	v2 = t15
@@ -132,14 +132,14 @@ l0:
 	store32(mem, uint64(uint32(v0)), uint32(t20|i32_shl(int32(1), v3)))
 	m.___stack_pointer = v4 + int32(16)
 }
-func (m *Module) _tlsf_remove_free_block(v0 int32) {
+func _tlsf_remove_free_block(m *Module, v0 int32) {
 	var v1, v2, v3 int32
 	t0 := m.___stack_pointer
 	v2 = t0 - int32(16)
 	m.___stack_pointer = v2
 	mem := m.memory
 	t1 := int32(load32(mem, uint64(uint32(v0))))
-	m._tlsf_mapping(t1&int32(-16), int32(1), v2+int32(12), v2+int32(8))
+	_tlsf_mapping(m, t1&int32(-16), int32(1), v2+int32(12), v2+int32(8))
 	mem = m.memory
 	t2 := int32(load32(mem, uint64(uint32(v0))+8))
 	v1 = t2
@@ -175,7 +175,7 @@ func (m *Module) _tlsf_remove_free_block(v0 int32) {
 l0:
 	m.___stack_pointer = v2 + int32(16)
 }
-func (m *Module) Xmalloc(v0 int32) int32 {
+func _malloc(m *Module, v0 int32) int32 {
 	var v1, v2, v3, v4, v5 int32
 	mem := m.memory
 	{
@@ -183,7 +183,7 @@ func (m *Module) Xmalloc(v0 int32) int32 {
 			goto l0
 		}
 		v1 = (v0 + int32(19)) & int32(0x7ffffff0)
-		t0 := m._tlsf_find_free_block(v1)
+		t0 := _tlsf_find_free_block(m, v1)
 		mem = m.memory
 		v0 = t0
 		if v0 == 0 {
@@ -225,18 +225,18 @@ func (m *Module) Xmalloc(v0 int32) int32 {
 					p8 = int32(0)
 				}
 				store32(mem, uint64(uint32(t9)), uint32(p8|(v5-v0)))
-				m._tlsf_block_free(v0)
+				_tlsf_block_free(m, v0)
 				mem = m.memory
 				store32(mem, uint64(67240), uint32(v2))
 			}
-			t11 := m._tlsf_find_free_block(v1)
+			t11 := _tlsf_find_free_block(m, v1)
 			mem = m.memory
 			v0 = t11
 			if v0 == 0 {
 				goto l1
 			}
 		}
-		m._tlsf_remove_free_block(v0)
+		_tlsf_remove_free_block(m, v0)
 		mem = m.memory
 		t12 := int32(load32(mem, uint64(uint32(v0))))
 		t13 := v0
@@ -245,10 +245,10 @@ func (m *Module) Xmalloc(v0 int32) int32 {
 		v2 = v0 + v2&int32(-16)
 		t14 := int32(load32(mem, uint64(uint32(v2))))
 		store32(mem, uint64(uint32(v2)), uint32(t14&int32(-3)))
-		t15 := m._tlsf_block_split(v0, v1)
+		t15 := _tlsf_block_split(m, v0, v1)
 		v1 = t15
 		if v1 != 0 {
-			m._tlsf_block_free(v1)
+			_tlsf_block_free(m, v1)
 		}
 		v3 = v0 + int32(4)
 		if v3&int32(15) != 0 {
@@ -260,12 +260,12 @@ l0:
 l1:
 	panic("wasm2go: unreachable")
 }
-func (m *Module) _tlsf_find_free_block(v0 int32) int32 {
+func _tlsf_find_free_block(m *Module, v0 int32) int32 {
 	var v1, v2, v3 int32
 	t0 := m.___stack_pointer
 	v1 = t0 - int32(16)
 	m.___stack_pointer = v1
-	m._tlsf_mapping(v0, int32(0), v1+int32(12), v1+int32(8))
+	_tlsf_mapping(m, v0, int32(0), v1+int32(12), v1+int32(8))
 	mem := m.memory
 	{
 		t1 := int32(load32(mem, uint64(uint32(v1))+12))
@@ -290,7 +290,7 @@ l0:
 	m.___stack_pointer = v1 + int32(16)
 	return v3
 }
-func (m *Module) _tlsf_block_split(v0, v1 int32) int32 {
+func _tlsf_block_split(m *Module, v0, v1 int32) int32 {
 	var v2, v3, v4 int32
 	mem := m.memory
 	{
@@ -308,7 +308,7 @@ func (m *Module) _tlsf_block_split(v0, v1 int32) int32 {
 		return v4
 	}
 }
-func (m *Module) _tlsf_mapping(v0, v1, v2, v3 int32) {
+func _tlsf_mapping(m *Module, v0, v1, v2, v3 int32) {
 	var v4, v5 int32
 	mem := m.memory
 	{
@@ -345,14 +345,14 @@ func (m *Module) _tlsf_mapping(v0, v1, v2, v3 int32) {
 		return
 	}
 }
-func (m *Module) Xrealloc(v0, v1 int32) int32 {
+func _realloc(m *Module, v0, v1 int32) int32 {
 	var v2, v3, v4, v5, v6, v7 int32
 	if v0 == 0 {
-		t0 := m.Xmalloc(v1)
+		t0 := _malloc(m, v1)
 		return t0
 	}
 	if v1 == 0 {
-		m.Xfree(v0)
+		_free(m, v0)
 		return int32(0)
 	}
 	mem := m.memory
@@ -373,13 +373,13 @@ func (m *Module) Xrealloc(v0, v1 int32) int32 {
 		t2 := v4
 		v3 = v3 & int32(-16)
 		if uint32(t2) <= uint32(v3) {
-			t3 := m._tlsf_block_split(v2, v4)
+			t3 := _tlsf_block_split(m, v2, v4)
 			mem = m.memory
 			v1 = t3
 			if v1 == 0 {
 				goto l2
 			}
-			m._tlsf_block_free(v1)
+			_tlsf_block_free(m, v1)
 			mem = m.memory
 			goto l2
 		}
@@ -393,7 +393,7 @@ func (m *Module) Xrealloc(v0, v1 int32) int32 {
 			if uint32(v7&int32(-16)+v3) < uint32(v4) {
 				goto l3
 			}
-			m._tlsf_remove_free_block(v6)
+			_tlsf_remove_free_block(m, v6)
 			mem = m.memory
 			t5 := int32(load32(mem, uint64(uint32(v6))))
 			t6 := v2
@@ -403,18 +403,18 @@ func (m *Module) Xrealloc(v0, v1 int32) int32 {
 			v1 = v1 + v2
 			t8 := int32(load32(mem, uint64(uint32(v1))))
 			store32(mem, uint64(uint32(v1)), uint32(t8&int32(-3)))
-			t9 := m._tlsf_block_split(v2, v4)
+			t9 := _tlsf_block_split(m, v2, v4)
 			mem = m.memory
 			v1 = t9
 			if v1 == 0 {
 				goto l2
 			}
-			m._tlsf_block_free(v1)
+			_tlsf_block_free(m, v1)
 			mem = m.memory
 			goto l2
 		}
 	l3:
-		t10 := m.Xmalloc(v1)
+		t10 := _malloc(m, v1)
 		mem = m.memory
 		v1 = t10
 		if v1 == 0 {
@@ -424,7 +424,7 @@ func (m *Module) Xrealloc(v0, v1 int32) int32 {
 		if v5 != 0 {
 			memory_copy(mem, uint32(v1), uint32(v0), uint32(v5))
 		}
-		m.Xfree(v0)
+		_free(m, v0)
 		v5 = v1
 	}
 l0:
@@ -434,7 +434,7 @@ l1:
 l2:
 	return v0
 }
-func (m *Module) Xmemalign(v0, v1 int32) int32 {
+func _memalign(m *Module, v0, v1 int32) int32 {
 	var v2, v3, v4, v5, v6 int32
 	{
 		if uint32(v1-int32(1)) > uint32(0x7bfffffb) {
@@ -444,12 +444,12 @@ func (m *Module) Xmemalign(v0, v1 int32) int32 {
 			goto l0
 		}
 		if uint32(v0) <= uint32(16) {
-			t0 := m.Xmalloc(v1)
+			t0 := _malloc(m, v1)
 			return t0
 		}
 		v4 = (v1 + int32(19)) & int32(0x7ffffff0)
 		v5 = v4 + v0 - int32(4)
-		t1 := m.Xmalloc(v5)
+		t1 := _malloc(m, v5)
 		v2 = t1
 		if v2 == 0 {
 			goto l0
@@ -472,18 +472,18 @@ func (m *Module) Xmemalign(v0, v1 int32) int32 {
 			if uint32(v0+v1) > uint32(v2+v5) {
 				goto l1
 			}
-			t3 := m._tlsf_block_split(v3, v0-v2)
+			t3 := _tlsf_block_split(m, v3, v0-v2)
 			v0 = t3
 			if v0 == 0 {
 				goto l1
 			}
-			m._tlsf_block_free(v3)
+			_tlsf_block_free(m, v3)
 		}
 	l2:
-		t4 := m._tlsf_block_split(v0, v4)
+		t4 := _tlsf_block_split(m, v0, v4)
 		v1 = t4
 		if v1 != 0 {
-			m._tlsf_block_free(v1)
+			_tlsf_block_free(m, v1)
 		}
 		v3 = v0 + int32(4)
 		if v3&int32(15) != 0 {
@@ -495,8 +495,20 @@ l0:
 l1:
 	panic("wasm2go: unreachable")
 }
+func (m *Module) Xfree(v0 int32) {
+	_free(m, v0)
+}
+func (m *Module) Xmalloc(v0 int32) int32 {
+	return _malloc(m, v0)
+}
+func (m *Module) Xmemalign(v0, v1 int32) int32 {
+	return _memalign(m, v0, v1)
+}
 func (m *Module) Xmemory() Memory {
 	return &m.wasmMemory
+}
+func (m *Module) Xrealloc(v0, v1 int32) int32 {
+	return _realloc(m, v0, v1)
 }
 
 // Compiler error if endianess is unknown.

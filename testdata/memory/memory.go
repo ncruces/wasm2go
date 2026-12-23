@@ -42,27 +42,42 @@ func (m *wasmMemory) Slice() *[]byte {
 func (m *wasmMemory) Grow(delta, max int64) int64 {
 	return memory_grow(&m.memory, delta, min(max, maxMem))
 }
-func (m *Module) Xwasm_grow(v0 int32) int32 {
+func fn0(m *Module, v0 int32) int32 {
 	t0 := int32(memory_grow(&m.memory, int64(v0), maxMem))
 	return t0
 }
-func (m *Module) Xwasm_size() int32 {
+func fn1(m *Module) int32 {
 	t0 := int32(len(m.memory) >> 16)
 	return t0
 }
-func (m *Module) Xwasm_fill(v0, v1, v2 int32) {
+func fn2(m *Module, v0, v1, v2 int32) {
 	memory_fill(m.memory, uint32(v0), v1, uint32(v2))
 }
-func (m *Module) Xread_as_i32(v0 int32) int32 {
+func fn3(m *Module, v0 int32) int32 {
 	t0 := int32(load32(m.memory, uint32(v0)))
 	return t0
 }
-func (m *Module) Xread_as_i8u(v0 int32) int32 {
+func fn4(m *Module, v0 int32) int32 {
 	t0 := int32(m.memory[uint32(v0)])
 	return t0
 }
 func (m *Module) Xmemory() Memory {
 	return &m.wasmMemory
+}
+func (m *Module) Xread_as_i32(v0 int32) int32 {
+	return fn3(m, v0)
+}
+func (m *Module) Xread_as_i8u(v0 int32) int32 {
+	return fn4(m, v0)
+}
+func (m *Module) Xwasm_fill(v0, v1, v2 int32) {
+	fn2(m, v0, v1, v2)
+}
+func (m *Module) Xwasm_grow(v0 int32) int32 {
+	return fn0(m, v0)
+}
+func (m *Module) Xwasm_size() int32 {
+	return fn1(m)
 }
 
 //go:nosplit
