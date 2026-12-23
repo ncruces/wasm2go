@@ -12,7 +12,9 @@ func New(v0 Xenv) *Module {
 	m := new(Module)
 	m._env = v0
 	m.t0 = make([]any, 32)
-	m.elements = [][]any{{fn1}, {m.fn0}}
+	m.elements = [][]any{{fn1}, {func(a0 int32) int32 {
+		return fn0(m, a0)
+	}}}
 	table_init(m.t0, m.elements[0], int32(16), 0, len(m.elements[0]))
 	m.elements[0] = nil
 	table_init(m.t0, m.elements[1], int32(17), 0, len(m.elements[1]))
@@ -29,19 +31,25 @@ type Xenv = interface {
 	Xjstimes3(v0 int32) int32
 }
 
-func (m *Module) fn0(v0 int32) int32 {
+func fn0(m *Module, v0 int32) int32 {
 	return m._env.Xjstimes3(v0)
 }
 func fn1(v0 int32) int32 {
 	return v0 + v0
 }
-func (m *Module) Xtimes2(v0 int32) int32 {
+func fn2(m *Module, v0 int32) int32 {
 	t0 := m.t0[uint(16)].(func(int32) int32)(v0)
 	return t0
 }
-func (m *Module) Xtimes3(v0 int32) int32 {
+func fn3(m *Module, v0 int32) int32 {
 	t0 := m.t0[uint(17)].(func(int32) int32)(v0)
 	return t0
+}
+func (m *Module) Xtimes2(v0 int32) int32 {
+	return fn2(m, v0)
+}
+func (m *Module) Xtimes3(v0 int32) int32 {
+	return fn3(m, v0)
 }
 
 func table_init[T1, T2, T3 int | int32 | int64](tab, elems []any, dest T1, src T2, n T3) {

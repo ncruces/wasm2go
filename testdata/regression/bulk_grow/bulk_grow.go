@@ -42,32 +42,53 @@ func (m *wasmMemory) Slice() *[]byte {
 func (m *wasmMemory) Grow(delta, max int64) int64 {
 	return memory_grow(&m.memory, delta, min(max, maxMem))
 }
-func (m *Module) Xgrow(v0 int32) int32 {
+func fn0(m *Module, v0 int32) int32 {
 	t0 := int32(memory_grow(&m.memory, int64(v0), maxMem))
 	return t0
 }
-func (m *Module) Xld8(v0 int32) int32 {
+func fn1(m *Module, v0 int32) int32 {
 	t0 := int32(m.memory[uint32(v0)])
 	return t0
 }
-func (m *Module) Xfill(v0, v1, v2 int32) {
+func fn2(m *Module, v0, v1, v2 int32) {
 	memory_fill(m.memory, uint32(v0), v1, uint32(v2))
 }
-func (m *Module) Xcopy(v0, v1, v2 int32) {
+func fn3(m *Module, v0, v1, v2 int32) {
 	memory_copy(m.memory, uint32(v0), uint32(v1), uint32(v2))
 }
-func (m *Module) Xinit(v0, v1, v2 int32) {
+func fn4(m *Module, v0, v1, v2 int32) {
 	memory_init(m.memory, data0, uint32(v0), uint32(v1), uint32(v2))
 }
-func (m *Module) Xtgrow(v0 int32) int32 {
+func fn5(m *Module, v0 int32) int32 {
 	t0 := table_grow(&m.t0, any(nil), v0, 65536)
 	return t0
 }
-func (m *Module) Xtfill(v0, v1 int32) {
+func fn6(m *Module, v0, v1 int32) {
 	table_fill(m.t0, v0, any(nil), v1)
+}
+func (m *Module) Xcopy(v0, v1, v2 int32) {
+	fn3(m, v0, v1, v2)
+}
+func (m *Module) Xfill(v0, v1, v2 int32) {
+	fn2(m, v0, v1, v2)
+}
+func (m *Module) Xgrow(v0 int32) int32 {
+	return fn0(m, v0)
+}
+func (m *Module) Xinit(v0, v1, v2 int32) {
+	fn4(m, v0, v1, v2)
+}
+func (m *Module) Xld8(v0 int32) int32 {
+	return fn1(m, v0)
 }
 func (m *Module) Xmemory() Memory {
 	return &m.wasmMemory
+}
+func (m *Module) Xtfill(v0, v1 int32) {
+	fn6(m, v0, v1)
+}
+func (m *Module) Xtgrow(v0 int32) int32 {
+	return fn5(m, v0)
 }
 
 func memory_grow(mem *[]byte, delta, max int64) int64 {

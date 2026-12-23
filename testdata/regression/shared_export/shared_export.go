@@ -51,12 +51,15 @@ func (m *wasmMemory) Grow(delta, max int64) int64 {
 func (m *wasmMemory) Waiters() *sync.Map {
 	return m.waiters
 }
-func (m *Module) Xwait0() int32 {
+func fn0(m *Module) int32 {
 	t0 := atomic_wait32(m.memory, uint64(0), uint32(0), int64(0), m.waiters, nil)
 	return t0
 }
 func (m *Module) Xmemory() Memory {
 	return &m.wasmMemory
+}
+func (m *Module) Xwait0() int32 {
+	return fn0(m)
 }
 
 // Compiler error if endianess is unknown.

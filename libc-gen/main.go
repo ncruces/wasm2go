@@ -150,6 +150,7 @@ func main() {
 	}
 
 	usedImports := make(set[string])
+	needsMod := make(set[*ast.FuncDecl])
 
 	// Execute the rewriting permutations
 	for _, fd := range keep {
@@ -173,7 +174,7 @@ func main() {
 			return true
 		})
 
-		var recv bool
+		var mod bool
 		ast.Inspect(fd, func(n ast.Node) bool {
 			switch x := n.(type) {
 			case *ast.SliceExpr:
@@ -187,10 +188,10 @@ func main() {
 			case *ast.CallExpr:
 				if id, ok := x.Fun.(*ast.Ident); ok && available[id.Name] != nil {
 					callee := available[id.Name]
-					if callee.Recv != nil {
-						x.Fun = &ast.SelectorExpr{X: ast.NewIdent("m"), Sel: callee.Name}
-					} else {
-						x.Fun = callee.Name
+					x.Fun = callee.Name
+					if needsMod.has(callee) {
+						x.Args = append([]ast.Expr{ast.NewIdent("m")}, x.Args...)
+						mod = true
 					}
 				}
 				for i, arg := range x.Args {
@@ -210,7 +211,7 @@ func main() {
 			case *ast.SelectorExpr:
 				if id, ok := x.X.(*ast.Ident); ok {
 					if id.Name == "m" {
-						recv = true
+						mod = true
 					}
 					if path, exists := allImports[id.Name]; exists {
 						usedImports.add(path)
@@ -220,13 +221,12 @@ func main() {
 			return true
 		})
 
-		if recv {
-			fd.Recv = &ast.FieldList{
-				List: []*ast.Field{{
-					Names: []*ast.Ident{ast.NewIdent("m")},
-					Type:  &ast.StarExpr{X: ast.NewIdent("Module")},
-				}},
-			}
+		if mod {
+			needsMod.add(fd)
+			fd.Type.Params.List = append([]*ast.Field{{
+				Names: []*ast.Ident{ast.NewIdent("m")},
+				Type:  &ast.StarExpr{X: ast.NewIdent("Module")},
+			}}, fd.Type.Params.List...)
 		}
 	}
 
@@ -448,7 +448,7 @@ func generateInvoke(fset *token.FileSet, sig string) *ast.FuncDecl {
 	}
 
 	var callArgs, tableParams []string
-	params := []string{"idx " + invokeTypes['p']}
+	params := []string{"m *Module", "idx " + invokeTypes['p']}
 
 	for i := 1; i < len(sig); i++ {
 		t := invokeTypes[sig[i]]
@@ -460,8 +460,8 @@ func generateInvoke(fset *token.FileSet, sig string) *ast.FuncDecl {
 
 	src := fmt.Sprintf(`
 		package p
-		func (m *Module) _invoke_%s(%s)%s {
-			defer m.__catch_longjmp(*m.X__stack_pointer())
+		func _invoke_%s(%s)%s {
+			defer __catch_longjmp(m, *m.X__stack_pointer())
 			%s (*m.X__indirect_function_table())[idx].(func(%s)%s)(%s)
 		}`,
 		sig, strings.Join(params, ","), retType,

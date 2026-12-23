@@ -25,32 +25,35 @@ type Xenv = interface {
 	Xext() int32
 }
 
-func (m *Module) _ext() int32 {
+func _ext(m *Module) int32 {
 	return m._env.Xext()
 }
-func (m *Module) fn1() int32 {
-	t0 := m._ext()
+func fn1(m *Module) int32 {
+	t0 := _ext(m)
 	t1 := m.g0
 	return t0 + t1
 }
-func (m *Module) fn2() int32 {
-	t0 := m.fn1()
+func fn2(m *Module) int32 {
+	t0 := fn1(m)
 	return t0 + int32(1)
 }
 func fn3() int32 {
 	return int32(2)
 }
-func (m *Module) _a_b_p4kuod() int32 {
-	t0 := m.fn2()
+func _a_b_p4kuod(m *Module) int32 {
+	t0 := fn2(m)
 	t1 := fn3()
 	return t0 + t1
 }
-func (m *Module) fn5() int32 {
-	t0 := m._a_b_p4kuod()
+func fn5(m *Module) int32 {
+	t0 := _a_b_p4kuod(m)
 	return t0 + int32(4)
 }
-func (m *Module) Xtest() int32 {
-	t0 := m.fn5()
+func fn6(m *Module) int32 {
+	t0 := fn5(m)
 	t1 := int32(len(m.t0))
 	return t0 + t1
+}
+func (m *Module) Xtest() int32 {
+	return fn6(m)
 }

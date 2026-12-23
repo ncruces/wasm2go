@@ -306,16 +306,16 @@ func InlineGotoReturn(fn *ast.FuncDecl) {
 	})
 }
 
-// RemoveReceiver converts a method that doesn't use their receiver
-// into a plain function.
-// Returns true if we need to update call sites.
-func RemoveReceiver(fn *ast.FuncDecl) bool {
-	if fn.Recv == nil || ast.IsExported(fn.Name.Name) {
+// RemoveModuleParam removes the leading (m *Module) parameter from a function
+// that doesn't use it.
+// Returns true if call sites need to drop the leading argument.
+func RemoveModuleParam(fn *ast.FuncDecl) bool {
+	if fn.Body == nil {
 		return false
 	}
 
 	unused := true
-	name := fn.Recv.List[0].Names[0].Name
+	name := fn.Type.Params.List[0].Names[0].Name
 	ast.Inspect(fn.Body, func(n ast.Node) bool {
 		if unused {
 			if id, ok := n.(*ast.Ident); ok && id.Name == name {
@@ -326,7 +326,7 @@ func RemoveReceiver(fn *ast.FuncDecl) bool {
 	})
 
 	if unused {
-		fn.Recv = nil
+		fn.Type.Params.List = fn.Type.Params.List[1:]
 	}
 	return unused
 }

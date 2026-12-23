@@ -4,14 +4,14 @@ package sjlj
 
 func __throw_longjmp() { panic("emscripten_longjmp") }
 
-func (m *Module) __catch_longjmp(sp int32) {
+func __catch_longjmp(m *Module, sp int32) {
 	if r := recover(); r == "emscripten_longjmp" {
 		*m.X__stack_pointer() = sp
 	} else if r != nil {
 		panic(r)
 	}
 }
-func (m *Module) _invoke_vii(idx int32, v1 int32, v2 int32) {
-	defer m.__catch_longjmp(*m.X__stack_pointer())
+func _invoke_vii(m *Module, idx int32, v1 int32, v2 int32) {
+	defer __catch_longjmp(m, *m.X__stack_pointer())
 	(*m.X__indirect_function_table())[idx].(func(int32, int32))(v1, v2)
 }

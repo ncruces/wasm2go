@@ -160,6 +160,21 @@ func Test_interrupt_codegen(t *testing.T) {
 			funcs[fn.Name.Name] = fn
 		}
 	}
+	target := func(name string) *ast.FuncDecl {
+		fn := funcs[name]
+		if fn.Recv != nil {
+			ast.Inspect(fn.Body, func(n ast.Node) bool {
+				if call, ok := n.(*ast.CallExpr); ok {
+					if id, ok := call.Fun.(*ast.Ident); ok {
+						fn = funcs[id.Name]
+						return false
+					}
+				}
+				return true
+			})
+		}
+		return fn
+	}
 	hasCheck := func(fn *ast.FuncDecl) bool {
 		var found bool
 		ast.Inspect(fn.Body, func(n ast.Node) bool {
@@ -171,15 +186,15 @@ func Test_interrupt_codegen(t *testing.T) {
 		return found
 	}
 	for _, name := range []string{"Xleaf", "fn1", "Xdead_loop", "Xdead_call"} {
-		if hasCheck(funcs[name]) {
+		if hasCheck(target(name)) {
 			t.Errorf("%s unexpectedly has interrupt check", name)
 		}
 	}
-	if funcs["fn1"].Recv != nil {
-		t.Error("pure helper fn1 kept receiver")
+	if len(funcs["fn1"].Type.Params.List) != 1 {
+		t.Error("pure helper fn1 kept module parameter")
 	}
 	for _, name := range []string{"Xspin", "Xsum_loop", "Xmem_loop", "Xrecurse", "Xindirect", "Xtail_call", "Xtail_call_indirect"} {
-		if !hasCheck(funcs[name]) {
+		if !hasCheck(target(name)) {
 			t.Errorf("%s missing interrupt check", name)
 		}
 	}

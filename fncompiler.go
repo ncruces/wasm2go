@@ -14,8 +14,10 @@ type funcCompiler struct {
 	*translator
 
 	typ  funcType
-	call ast.Expr
+	ref  *ast.ParenExpr
 	decl *ast.FuncDecl
+
+	calls []*ast.CallExpr
 
 	stack  stack[stackEntry]
 	blocks stack[funcBlock]
@@ -28,6 +30,7 @@ type funcCompiler struct {
 	memFirstTop int
 	memLastTop  int
 
+	hasMod   bool
 	provided bool
 	callsFns bool
 }
@@ -792,10 +795,46 @@ func convert(expr ast.Expr, types ...string) ast.Expr {
 	return expr
 }
 
-// Constructs an expression that you should use to call the module function id
-// while allowing late binding of id, as well as removing the receiver.
-func latecall(id *ast.Ident) ast.Expr {
-	return &ast.ParenExpr{X: modSel(id)}
+// Constructs a direct call expression to fn with the given Wasm arguments.
+func (fn *funcCompiler) callExpr(args ...ast.Expr) *ast.CallExpr {
+	if fn.hasMod {
+		args = append([]ast.Expr{newID("m")}, args...)
+	}
+	call := &ast.CallExpr{Fun: fn.decl.Name, Args: args}
+	if !fn.provided && fn.hasMod {
+		fn.calls = append(fn.calls, call)
+	}
+	return call
+}
+
+// Constructs a function value expression (for elements and ref.func).
+func (fn *funcCompiler) refExpr() ast.Expr {
+	if !fn.hasMod {
+		return fn.decl.Name
+	}
+	if fn.ref == nil {
+		args := make([]ast.Expr, len(fn.typ.params))
+		for i := range fn.typ.params {
+			args[i] = argVar(i)
+		}
+		call := &ast.CallExpr{
+			Fun:  fn.decl.Name,
+			Args: append([]ast.Expr{newID("m")}, args...),
+		}
+		var stmt ast.Stmt
+		if len(fn.typ.results) == 0 {
+			stmt = &ast.ExprStmt{X: call}
+		} else {
+			stmt = &ast.ReturnStmt{Results: []ast.Expr{call}}
+		}
+		fn.ref = &ast.ParenExpr{
+			X: &ast.FuncLit{
+				Type: fn.typ.toAST("a"),
+				Body: &ast.BlockStmt{List: []ast.Stmt{stmt}},
+			},
+		}
+	}
+	return fn.ref
 }
 
 func islit(expr ast.Expr, typ string) (int64, bool) {

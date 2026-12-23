@@ -9,21 +9,21 @@ func New() *Module {
 	m := new(Module)
 	return m
 }
-func (m *Module) Xdead_block() int32 {
+func fn0() int32 {
 	panic("wasm2go: unreachable")
 }
-func (m *Module) Xdead_loop() int32 {
+func fn1() int32 {
 	panic("wasm2go: unreachable")
 }
-func (m *Module) Xdead_if() int32 {
+func fn2() int32 {
 	panic("wasm2go: unreachable")
 }
-func (m *Module) Xlive_outer_dead_inner() int32 {
+func fn3() int32 {
 	var p0 int32
 	p0 = int32(200)
 	return int32(100) + p0
 }
-func (m *Module) Xlive_if_dead_then(v0 int32) int32 {
+func fn4(v0 int32) int32 {
 	var p0 int32
 	if v0 != 0 {
 		p0 = int32(20)
@@ -33,4 +33,19 @@ func (m *Module) Xlive_if_dead_then(v0 int32) int32 {
 	}
 l0:
 	return int32(10) + p0
+}
+func (m *Module) Xdead_block() int32 {
+	return fn0()
+}
+func (m *Module) Xdead_if() int32 {
+	return fn2()
+}
+func (m *Module) Xdead_loop() int32 {
+	return fn1()
+}
+func (m *Module) Xlive_if_dead_then(v0 int32) int32 {
+	return fn4(v0)
+}
+func (m *Module) Xlive_outer_dead_inner() int32 {
+	return fn3()
 }

@@ -11,44 +11,83 @@ func New() *Module {
 	m := new(Module)
 	return m
 }
-func (m *Module) Xneg0_f32() float32 {
+func fn0() float32 {
 	return -f32(0)
 }
-func (m *Module) Xneg0_f64() float64 {
+func fn1() float64 {
 	return -f64(0)
 }
-func (m *Module) Xmul_under_f32() float32 {
+func fn2() float32 {
 	return float32(f32(-1e-30) * f32(1e-30))
 }
-func (m *Module) Xmul_under_f64() float64 {
+func fn3() float64 {
 	return float64(f64(-1e-200) * f64(1e-200))
 }
-func (m *Module) Xdiv0_f32() float32 {
+func fn4() float32 {
 	return float32(f32(1) / f32(0))
 }
-func (m *Module) Xdiv0_f64() float64 {
+func fn5() float64 {
 	return float64(f64(1) / f64(0))
 }
-func (m *Module) Xovf_f32() float32 {
+func fn6() float32 {
 	return float32(f32(1e+38) * f32(1e+38))
 }
-func (m *Module) Xovf_f64() float64 {
+func fn7() float64 {
 	return float64(f64(1e+308) * f64(1e+308))
 }
-func (m *Module) Xnan_f32() float32 {
+func fn8() float32 {
 	return float32(f32(0) / f32(0))
 }
-func (m *Module) Xdemote_ovf() float32 {
+func fn9() float32 {
 	return float32(f64(1e+100))
 }
-func (m *Module) Xdemote_under() float32 {
+func fn10() float32 {
 	return float32(f64(-1e-200))
 }
-func (m *Module) Xpromote_neg0() float64 {
+func fn11() float64 {
 	return -float64(f32(0))
 }
-func (m *Module) Xmin_neg0() float32 {
+func fn12() float32 {
 	return -min(f32(0), f32(1))
+}
+func (m *Module) Xdemote_ovf() float32 {
+	return fn9()
+}
+func (m *Module) Xdemote_under() float32 {
+	return fn10()
+}
+func (m *Module) Xdiv0_f32() float32 {
+	return fn4()
+}
+func (m *Module) Xdiv0_f64() float64 {
+	return fn5()
+}
+func (m *Module) Xmin_neg0() float32 {
+	return fn12()
+}
+func (m *Module) Xmul_under_f32() float32 {
+	return fn2()
+}
+func (m *Module) Xmul_under_f64() float64 {
+	return fn3()
+}
+func (m *Module) Xnan_f32() float32 {
+	return fn8()
+}
+func (m *Module) Xneg0_f32() float32 {
+	return fn0()
+}
+func (m *Module) Xneg0_f64() float64 {
+	return fn1()
+}
+func (m *Module) Xovf_f32() float32 {
+	return fn6()
+}
+func (m *Module) Xovf_f64() float64 {
+	return fn7()
+}
+func (m *Module) Xpromote_neg0() float64 {
+	return fn11()
 }
 
 //go:nosplit

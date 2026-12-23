@@ -36,94 +36,94 @@ type wasmMemory struct {
 	memory []byte
 }
 
-func (m *Module) Xdiv_s0(v0 int32) int32 {
+func fn0(v0 int32) int32 {
 	t0 := v0 / i32(0)
 	return t0
 }
-func (m *Module) Xrem_s0(v0 int32) int32 {
+func fn1(v0 int32) int32 {
 	t0 := v0 % i32(0)
 	return t0
 }
-func (m *Module) Xdiv_u0(v0 int32) int32 {
+func fn2(v0 int32) int32 {
 	t0 := int32(uint32(v0) / uint32(i32(0)))
 	return t0
 }
-func (m *Module) Xrem_u0(v0 int32) int32 {
+func fn3(v0 int32) int32 {
 	t0 := int32(uint32(v0) % uint32(i32(0)))
 	return t0
 }
-func (m *Module) Xconst_div_s0() int32 {
+func fn4() int32 {
 	t0 := i32(1) / i32(0)
 	return t0
 }
-func (m *Module) Xconst_div_u0() int32 {
+func fn5() int32 {
 	t0 := int32(uint32(i32(1)) / uint32(i32(0)))
 	return t0
 }
-func (m *Module) Xconst_rem64_0() int64 {
+func fn6() int64 {
 	t0 := int64(uint64(i64(5)) % uint64(i64(0)))
 	return t0
 }
-func (m *Module) Xconst_div_ovf() int32 {
+func fn7() int32 {
 	t0 := i32_neg_s(int32(-0x80000000))
 	return t0
 }
-func (m *Module) Xconst_rem_ovf() int32 {
+func fn8() int32 {
 	t0 := i32(-0x80000000) % i32(-1)
 	return t0
 }
-func (m *Module) Xadd_ovf() int32 {
+func fn9() int32 {
 	return i32(0x7fffffff) + i32(1)
 }
-func (m *Module) Xsub_ovf() int32 {
+func fn10() int32 {
 	return i32(-0x80000000) - i32(1)
 }
-func (m *Module) Xmul_ovf() int32 {
+func fn11() int32 {
 	return i32(65536) * i32(65536)
 }
-func (m *Module) Xmul64_ovf() int64 {
+func fn12() int64 {
 	return i64(0x7fffffffffffffff) * i64(2)
 }
-func (m *Module) Xshl32_ovf() int32 {
+func fn13() int32 {
 	return i32(1) << 31
 }
-func (m *Module) Xshl64_ovf() int64 {
+func fn14() int64 {
 	return i64(1) << 63
 }
-func (m *Module) Xshru32() int32 {
+func fn15() int32 {
 	return int32(uint32(i32(-1)) >> 1)
 }
-func (m *Module) Xwrap_i64() int32 {
+func fn16() int32 {
 	return int32(i64(0x1ffffffff))
 }
-func (m *Module) Xextend_u() int64 {
+func fn17() int64 {
 	return int64(uint32(i32(-1)))
 }
-func (m *Module) Xextend8_s() int32 {
+func fn18() int32 {
 	return int32(int8(i32(511)))
 }
-func (m *Module) Xconv_u64() float64 {
+func fn19() float64 {
 	return float64(uint64(i64(-1)))
 }
-func (m *Module) Xconv_neg0() float32 {
+func fn20() float32 {
 	return -float32(i32(0))
 }
-func (m *Module) Xload8_neg() int32 {
+func fn21(m *Module) int32 {
 	t0 := int32(m.memory[uint32(i32(-1))])
 	return t0
 }
-func (m *Module) Xload8_off() int32 {
+func fn22(m *Module) int32 {
 	t0 := int32(m.memory[uint64(uint32(i32(0x7ffffff0)))+32])
 	return t0
 }
-func (m *Module) Xload32_neg() int32 {
+func fn23(m *Module) int32 {
 	t0 := int32(load32(m.memory, uint32(i32(-1))))
 	return t0
 }
-func (m *Module) Xstore8_neg() {
+func fn24(m *Module) {
 	m.memory[uint32(i32(-1))] = byte(i32(511))
 }
-func (m *Module) Xtable_get_neg() int32 {
+func fn25(m *Module) int32 {
 	t0 := m.t0[i32(-1)]
 	var p1 int32
 	if t0 == nil {
@@ -131,18 +131,102 @@ func (m *Module) Xtable_get_neg() int32 {
 	}
 	return p1
 }
-func (m *Module) Xtable_set_neg() {
+func fn26(m *Module) {
 	m.t0[i32(-1)] = any(nil)
 }
-func (m *Module) Xcall_ind_neg() int32 {
+func fn27(m *Module) int32 {
 	t0 := m.t0[uint(i32(-1))].(func() int32)()
 	return t0
+}
+func (m *Module) Xadd_ovf() int32 {
+	return fn9()
+}
+func (m *Module) Xcall_ind_neg() int32 {
+	return fn27(m)
+}
+func (m *Module) Xconst_div_ovf() int32 {
+	return fn7()
+}
+func (m *Module) Xconst_div_s0() int32 {
+	return fn4()
+}
+func (m *Module) Xconst_div_u0() int32 {
+	return fn5()
+}
+func (m *Module) Xconst_rem64_0() int64 {
+	return fn6()
+}
+func (m *Module) Xconst_rem_ovf() int32 {
+	return fn8()
+}
+func (m *Module) Xconv_neg0() float32 {
+	return fn20()
+}
+func (m *Module) Xconv_u64() float64 {
+	return fn19()
+}
+func (m *Module) Xdiv_s0(v0 int32) int32 {
+	return fn0(v0)
+}
+func (m *Module) Xdiv_u0(v0 int32) int32 {
+	return fn2(v0)
+}
+func (m *Module) Xextend8_s() int32 {
+	return fn18()
+}
+func (m *Module) Xextend_u() int64 {
+	return fn17()
 }
 func (m *Module) Xg_add_ovf() *int32 {
 	return &m.g0
 }
 func (m *Module) Xg_mul64_ovf() *int64 {
 	return &m.g1
+}
+func (m *Module) Xload32_neg() int32 {
+	return fn23(m)
+}
+func (m *Module) Xload8_neg() int32 {
+	return fn21(m)
+}
+func (m *Module) Xload8_off() int32 {
+	return fn22(m)
+}
+func (m *Module) Xmul64_ovf() int64 {
+	return fn12()
+}
+func (m *Module) Xmul_ovf() int32 {
+	return fn11()
+}
+func (m *Module) Xrem_s0(v0 int32) int32 {
+	return fn1(v0)
+}
+func (m *Module) Xrem_u0(v0 int32) int32 {
+	return fn3(v0)
+}
+func (m *Module) Xshl32_ovf() int32 {
+	return fn13()
+}
+func (m *Module) Xshl64_ovf() int64 {
+	return fn14()
+}
+func (m *Module) Xshru32() int32 {
+	return fn15()
+}
+func (m *Module) Xstore8_neg() {
+	fn24(m)
+}
+func (m *Module) Xsub_ovf() int32 {
+	return fn10()
+}
+func (m *Module) Xtable_get_neg() int32 {
+	return fn25(m)
+}
+func (m *Module) Xtable_set_neg() {
+	fn26(m)
+}
+func (m *Module) Xwrap_i64() int32 {
+	return fn16()
 }
 
 //go:nosplit

@@ -43,7 +43,7 @@ func (m *wasmMemory) Slice() *[]byte {
 func (m *wasmMemory) Grow(delta, max int64) int64 {
 	return memory_grow(&m.memory, delta, min(max, maxMem))
 }
-func (m *Module) Xmalloc(v0 int32) int32 {
+func _malloc(m *Module, v0 int32) int32 {
 	var v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11 int32
 	mem := m.memory
 	{
@@ -843,7 +843,7 @@ func (m *Module) Xmalloc(v0 int32) int32 {
 							t118 := int32(load32(mem, uint64(65560)))
 							v1 = t118
 							if v1 != 0 {
-								t119 := m._segment_holding(v1)
+								t119 := _segment_holding(m, v1)
 								mem = m.memory
 								v4 = t119
 								if v4 != 0 {
@@ -852,7 +852,7 @@ func (m *Module) Xmalloc(v0 int32) int32 {
 							}
 							v5 = int32(-1)
 							v2 = v3
-							t120 := m._sbrk(int32(0))
+							t120 := _sbrk(m, int32(0))
 							mem = m.memory
 							v1 = t120
 							if v1 == int32(-1) {
@@ -883,7 +883,7 @@ func (m *Module) Xmalloc(v0 int32) int32 {
 									goto l34
 								}
 							}
-							t124 := m._sbrk(v2)
+							t124 := _sbrk(m, v2)
 							mem = m.memory
 							v5 = t124
 							if v5 != v1 {
@@ -898,7 +898,7 @@ func (m *Module) Xmalloc(v0 int32) int32 {
 						if uint32(v2) > uint32(0x7ffffffe) {
 							goto l34
 						}
-						t126 := m._sbrk(v2)
+						t126 := _sbrk(m, v2)
 						mem = m.memory
 						v1 = t126
 						t127 := int32(load32(mem, uint64(uint32(v4))))
@@ -928,13 +928,13 @@ func (m *Module) Xmalloc(v0 int32) int32 {
 						if uint32(v1) > uint32(0x7ffffffe) {
 							goto l37
 						}
-						t130 := m._sbrk(v1)
+						t130 := _sbrk(m, v1)
 						mem = m.memory
 						if t130 != int32(-1) {
 							v2 = v1 + v2
 							goto l37
 						}
-						_ = m._sbrk(int32(0) - v2)
+						_ = _sbrk(m, int32(0)-v2)
 						mem = m.memory
 						goto l38
 					}
@@ -950,10 +950,10 @@ func (m *Module) Xmalloc(v0 int32) int32 {
 				if uint32(v3) > uint32(0x7ffffffe) {
 					goto l32
 				}
-				t133 := m._sbrk(v3)
+				t133 := _sbrk(m, v3)
 				mem = m.memory
 				v1 = t133
-				t134 := m._sbrk(int32(0))
+				t134 := _sbrk(m, int32(0))
 				mem = m.memory
 				v2 = t134
 				if v1 == int32(-1) {
@@ -1015,7 +1015,7 @@ func (m *Module) Xmalloc(v0 int32) int32 {
 						}
 						store32(mem, uint64(uint32(v0))+4, uint32(v2+v4))
 						t143 := int32(load32(mem, uint64(65548)))
-						m._init_top(v5, t143+v2)
+						_init_top(m, v5, t143+v2)
 						mem = m.memory
 						goto l41
 					}
@@ -1048,7 +1048,7 @@ func (m *Module) Xmalloc(v0 int32) int32 {
 						v0 = v0 + int32(8)
 						goto l42
 					}
-					m._init_top(v1, v2-int32(56))
+					_init_top(m, v1, v2-int32(56))
 					mem = m.memory
 					goto l41
 				}
@@ -1379,14 +1379,14 @@ func (m *Module) Xmalloc(v0 int32) int32 {
 					return v10 + int32(8)
 				}
 			l43:
-				t194 := m._segment_holding(v5)
+				t194 := _segment_holding(m, v5)
 				mem = m.memory
 				v0 = t194
 				t195 := int32(load32(mem, uint64(uint32(v0))+4))
 				v3 = t195
 				t196 := int32(load32(mem, uint64(uint32(v0))))
 				v0 = t196
-				m._init_top(v1, v2-int32(56))
+				_init_top(m, v1, v2-int32(56))
 				mem = m.memory
 				t197 := v5
 				v4 = v0 + v3
@@ -1564,7 +1564,7 @@ l1:
 l2:
 	return v0 + int32(8)
 }
-func (m *Module) _segment_holding(v0 int32) int32 {
+func _segment_holding(m *Module, v0 int32) int32 {
 	var v1, v2 int32
 	v1 = int32(65984)
 	mem := m.memory
@@ -1588,7 +1588,7 @@ l1:
 l0:
 	return v1
 }
-func (m *Module) _init_top(v0, v1 int32) {
+func _init_top(m *Module, v0, v1 int32) {
 	var v2, v3 int32
 	v2 = (int32(-8) - v0) & int32(15)
 	v3 = v2 + v0
@@ -1602,7 +1602,7 @@ func (m *Module) _init_top(v0, v1 int32) {
 	store32(mem, uint64(65560), uint32(v3))
 	store32(mem, uint64(uint32(v0+v1))+4, uint32(56))
 }
-func (m *Module) Xfree(v0 int32) {
+func _free(m *Module, v0 int32) {
 	var v1, v2, v3, v4, v5, v6, v7, v8, v9, v10 int32
 	mem := m.memory
 	{
@@ -2138,10 +2138,10 @@ func (m *Module) Xfree(v0 int32) {
 l1:
 	panic("wasm2go: unreachable")
 }
-func (m *Module) Xrealloc(v0, v1 int32) int32 {
+func _realloc(m *Module, v0, v1 int32) int32 {
 	var v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13 int32
 	if v0 == 0 {
-		t0 := m.Xmalloc(v1)
+		t0 := _malloc(m, v1)
 		return t0
 	}
 	mem := m.memory
@@ -2203,7 +2203,7 @@ func (m *Module) Xrealloc(v0, v1 int32) int32 {
 				store32(mem, uint64(uint32(v5))+4, uint32(v7|v10&int32(1)|int32(2)))
 				t7 := int32(load32(mem, uint64(uint32(v6))+4))
 				store32(mem, uint64(uint32(v6))+4, uint32(t7|int32(1)))
-				m._dispose_chunk(v4, v2)
+				_dispose_chunk(m, v4, v2)
 				mem = m.memory
 				goto l3
 			}
@@ -2430,7 +2430,7 @@ func (m *Module) Xrealloc(v0, v1 int32) int32 {
 			v3 = v5 + v12
 			t36 := int32(load32(mem, uint64(uint32(v3))+4))
 			store32(mem, uint64(uint32(v3))+4, uint32(t36|int32(1)))
-			m._dispose_chunk(v4, v2)
+			_dispose_chunk(m, v4, v2)
 			mem = m.memory
 			goto l3
 		}
@@ -2442,7 +2442,7 @@ func (m *Module) Xrealloc(v0, v1 int32) int32 {
 		if v2 != 0 {
 			return v2 + int32(8)
 		}
-		t37 := m.Xmalloc(v1)
+		t37 := _malloc(m, v1)
 		mem = m.memory
 		v2 = t37
 		if v2 == 0 {
@@ -2464,13 +2464,13 @@ func (m *Module) Xrealloc(v0, v1 int32) int32 {
 		if v1 != 0 {
 			memory_copy(mem, uint32(v2), uint32(v0), uint32(v1))
 		}
-		m.Xfree(v0)
+		_free(m, v0)
 		v13 = v2
 	}
 l0:
 	return v13
 }
-func (m *Module) _dispose_chunk(v0, v1 int32) {
+func _dispose_chunk(m *Module, v0, v1 int32) {
 	var v2, v3, v4, v5, v6, v7, v8, v9, v10 int32
 	v5 = v0 + v1
 	mem := m.memory
@@ -2972,10 +2972,10 @@ func (m *Module) _dispose_chunk(v0, v1 int32) {
 l2:
 	panic("wasm2go: unreachable")
 }
-func (m *Module) Xmemalign(v0, v1 int32) int32 {
+func _memalign(m *Module, v0, v1 int32) int32 {
 	var v2, v3, v4, v5, v6 int32
 	if uint32(v0) <= uint32(16) {
-		t0 := m.Xmalloc(v1)
+		t0 := _malloc(m, v1)
 		return t0
 	}
 	v3 = v1
@@ -3000,7 +3000,7 @@ func (m *Module) Xmemalign(v0, v1 int32) int32 {
 			p1 = int32(16)
 		}
 		v3 = p1
-		t2 := m.Xmalloc(v3 + v0 + int32(12))
+		t2 := _malloc(m, v3+v0+int32(12))
 		mem = m.memory
 		v2 = t2
 		if v2 == 0 {
@@ -3041,7 +3041,7 @@ func (m *Module) Xmemalign(v0, v1 int32) int32 {
 			v4 = v1 + v2
 			t11 := int32(load32(mem, uint64(uint32(v4))+4))
 			store32(mem, uint64(uint32(v4))+4, uint32(t11|int32(1)))
-			m._dispose_chunk(v1, v2)
+			_dispose_chunk(m, v1, v2)
 			mem = m.memory
 		}
 	l2:
@@ -3063,7 +3063,7 @@ func (m *Module) Xmemalign(v0, v1 int32) int32 {
 			v2 = v0 + v2
 			t14 := int32(load32(mem, uint64(uint32(v2))+4))
 			store32(mem, uint64(uint32(v2))+4, uint32(t14|int32(1)))
-			m._dispose_chunk(v1, v3)
+			_dispose_chunk(m, v1, v3)
 		}
 	l3:
 		v1 = v0 + int32(8)
@@ -3071,7 +3071,7 @@ func (m *Module) Xmemalign(v0, v1 int32) int32 {
 l1:
 	return v1
 }
-func (m *Module) _sbrk(v0 int32) int32 {
+func _sbrk(m *Module, v0 int32) int32 {
 	if v0 == 0 {
 		t0 := int32(len(m.memory) >> 16)
 		return t0 << 16
@@ -3087,8 +3087,20 @@ func (m *Module) _sbrk(v0 int32) int32 {
 	}
 	panic("wasm2go: unreachable")
 }
+func (m *Module) Xfree(v0 int32) {
+	_free(m, v0)
+}
+func (m *Module) Xmalloc(v0 int32) int32 {
+	return _malloc(m, v0)
+}
+func (m *Module) Xmemalign(v0, v1 int32) int32 {
+	return _memalign(m, v0, v1)
+}
 func (m *Module) Xmemory() Memory {
 	return &m.wasmMemory
+}
+func (m *Module) Xrealloc(v0, v1 int32) int32 {
+	return _realloc(m, v0, v1)
 }
 
 // Compiler error if endianess is unknown.

@@ -9,7 +9,7 @@ func New() *Module {
 	m := new(Module)
 	return m
 }
-func (m *Module) Xis_prime(v0 int32) int32 {
+func fn0(v0 int32) int32 {
 	var v1 int32
 	if uint32(v0) < uint32(2) {
 		return int32(0)
@@ -34,4 +34,7 @@ l1:
 		v1 = v1 + int32(2)
 		goto l1
 	}
+}
+func (m *Module) Xis_prime(v0 int32) int32 {
+	return fn0(v0)
 }

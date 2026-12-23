@@ -42,12 +42,15 @@ func (m *wasmMemory) Slice() *[]byte {
 func (m *wasmMemory) Grow(delta, max int64) int64 {
 	return memory_grow(&m.memory, delta, min(max, maxMem))
 }
-func (m *Module) Xtest() int64 {
-	t0 := m._peek(int32(8))
+func fn1(m *Module) int64 {
+	t0 := _peek(m, int32(8))
 	return t0
 }
 func (m *Module) Xmemory() Memory {
 	return &m.wasmMemory
+}
+func (m *Module) Xtest() int64 {
+	return fn1(m)
 }
 
 //go:nosplit
