@@ -38,8 +38,8 @@ func (m *Module) fn0() int32 {
 func (m *Module) Xtest() int32 {
 	t0 := m.fn0()
 	mem := m.memory
-	store32(mem, uint32(0), uint32(t0))
-	t1 := int32(load32(mem, uint32(0)))
+	store32(mem, uint64(0), uint32(t0))
+	t1 := int32(load32(mem, uint64(0)))
 	return t1
 }
 func (m *Module) Xgrow_mid() int32 {
@@ -49,8 +49,8 @@ func (m *Module) Xgrow_mid() int32 {
 	v0 = t0 << 16
 	t1 := m.fn0()
 	mem = m.memory
-	store32(mem, uint32(v0), uint32(t1))
-	t2 := int32(load32(mem, uint32(v0)))
+	store32(mem, uint64(uint32(v0)), uint32(t1))
+	t2 := int32(load32(mem, uint64(uint32(v0))))
 	return t2
 }
 func (m *Module) Xsize() int32 {
@@ -60,14 +60,12 @@ func (m *Module) Xsize() int32 {
 
 //go:nosplit
 func load32[T uint32 | uint64](mem []byte, addr T) uint32 {
-	a := uint64(addr)
-	return binary.LittleEndian.Uint32(mem[:0:len(mem)][a : a+4 : a+4])
+	return binary.LittleEndian.Uint32(mem[uint64(addr) : uint64(addr)+4 : len(mem)])
 }
 
 //go:nosplit
 func store32[T uint32 | uint64](mem []byte, addr T, val uint32) {
-	a := uint64(addr)
-	binary.LittleEndian.PutUint32(mem[:0:len(mem)][a:a+4:a+4], val)
+	binary.LittleEndian.PutUint32(mem[uint64(addr):uint64(addr)+4:len(mem)], val)
 }
 
 func memory_grow(mem *[]byte, delta, max int64) int64 {

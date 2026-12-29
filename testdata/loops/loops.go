@@ -58,7 +58,7 @@ l1:
 			return v4
 		}
 		v3 = v0 + v2*int32(4)
-		t0 := int32(load32(mem, uint32(v3)))
+		t0 := int32(load32(mem, uint64(uint32(v3))))
 		v4 = v4 + t0
 		v2 = v2 + int32(1)
 		goto l1
@@ -90,6 +90,5 @@ l1:
 
 //go:nosplit
 func load32[T uint32 | uint64](mem []byte, addr T) uint32 {
-	a := uint64(addr)
-	return binary.LittleEndian.Uint32(mem[:0:len(mem)][a : a+4 : a+4])
+	return binary.LittleEndian.Uint32(mem[uint64(addr) : uint64(addr)+4 : len(mem)])
 }

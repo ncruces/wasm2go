@@ -47,7 +47,7 @@ func (m *Module) Xgrow(v0 int32) int32 {
 	return t0
 }
 func (m *Module) Xld8(v0 int32) int32 {
-	t0 := int32(m.memory[uint32(v0)])
+	t0 := int32(m.memory[uint64(uint32(v0))])
 	return t0
 }
 func (m *Module) Xfill(v0, v1, v2 int32) {

@@ -54,11 +54,11 @@ func (m *Module) Xwasm_fill(v0, v1, v2 int32) {
 	memory_fill(m.memory, uint32(v0), v1, uint32(v2))
 }
 func (m *Module) Xread_as_i32(v0 int32) int32 {
-	t0 := int32(load32(m.memory, uint32(v0)))
+	t0 := int32(load32(m.memory, uint64(uint32(v0))))
 	return t0
 }
 func (m *Module) Xread_as_i8u(v0 int32) int32 {
-	t0 := int32(m.memory[uint32(v0)])
+	t0 := int32(m.memory[uint64(uint32(v0))])
 	return t0
 }
 func (m *Module) Xmemory() Memory {
@@ -67,8 +67,7 @@ func (m *Module) Xmemory() Memory {
 
 //go:nosplit
 func load32[T uint32 | uint64](mem []byte, addr T) uint32 {
-	a := uint64(addr)
-	return binary.LittleEndian.Uint32(mem[:0:len(mem)][a : a+4 : a+4])
+	return binary.LittleEndian.Uint32(mem[uint64(addr) : uint64(addr)+4 : len(mem)])
 }
 
 func memory_grow(mem *[]byte, delta, max int64) int64 {

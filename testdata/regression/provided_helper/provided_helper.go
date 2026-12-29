@@ -52,8 +52,7 @@ func (m *Module) Xmemory() Memory {
 
 //go:nosplit
 func load64[T uint32 | uint64](mem []byte, addr T) uint64 {
-	a := uint64(addr)
-	return binary.LittleEndian.Uint64(mem[:0:len(mem)][a : a+8 : a+8])
+	return binary.LittleEndian.Uint64(mem[uint64(addr) : uint64(addr)+8 : len(mem)])
 }
 
 func memory_grow(mem *[]byte, delta, max int64) int64 {
