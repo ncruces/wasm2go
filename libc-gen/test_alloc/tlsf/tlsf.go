@@ -45,7 +45,7 @@ func (m *wasmMemory) Slice() *[]byte {
 func (m *wasmMemory) Grow(delta, max int64) int64 {
 	return memory_grow(&m.memory, delta, min(max, maxMem))
 }
-func _free(m *Module, v0 int32) {
+func (m *Module) Xfree(v0 int32) {
 	if v0 != 0 {
 		if v0&int32(15) != 0 {
 			goto l0
@@ -175,7 +175,7 @@ func _tlsf_remove_free_block(m *Module, v0 int32) {
 l0:
 	m.___stack_pointer = v2 + int32(16)
 }
-func _malloc(m *Module, v0 int32) int32 {
+func (m *Module) Xmalloc(v0 int32) int32 {
 	var v1, v2, v3, v4, v5 int32
 	mem := m.memory
 	{
@@ -345,14 +345,14 @@ func _tlsf_mapping(m *Module, v0, v1, v2, v3 int32) {
 		return
 	}
 }
-func _realloc(m *Module, v0, v1 int32) int32 {
+func (m *Module) Xrealloc(v0, v1 int32) int32 {
 	var v2, v3, v4, v5, v6, v7 int32
 	if v0 == 0 {
-		t0 := _malloc(m, v1)
+		t0 := m.Xmalloc(v1)
 		return t0
 	}
 	if v1 == 0 {
-		_free(m, v0)
+		m.Xfree(v0)
 		return int32(0)
 	}
 	mem := m.memory
@@ -414,7 +414,7 @@ func _realloc(m *Module, v0, v1 int32) int32 {
 			goto l2
 		}
 	l3:
-		t10 := _malloc(m, v1)
+		t10 := m.Xmalloc(v1)
 		mem = m.memory
 		v1 = t10
 		if v1 == 0 {
@@ -424,7 +424,7 @@ func _realloc(m *Module, v0, v1 int32) int32 {
 		if v5 != 0 {
 			memory_copy(mem, uint32(v1), uint32(v0), uint32(v5))
 		}
-		_free(m, v0)
+		m.Xfree(v0)
 		v5 = v1
 	}
 l0:
@@ -434,7 +434,7 @@ l1:
 l2:
 	return v0
 }
-func _memalign(m *Module, v0, v1 int32) int32 {
+func (m *Module) Xmemalign(v0, v1 int32) int32 {
 	var v2, v3, v4, v5, v6 int32
 	{
 		if uint32(v1-int32(1)) > uint32(0x7bfffffb) {
@@ -444,12 +444,12 @@ func _memalign(m *Module, v0, v1 int32) int32 {
 			goto l0
 		}
 		if uint32(v0) <= uint32(16) {
-			t0 := _malloc(m, v1)
+			t0 := m.Xmalloc(v1)
 			return t0
 		}
 		v4 = (v1 + int32(19)) & int32(0x7ffffff0)
 		v5 = v4 + v0 - int32(4)
-		t1 := _malloc(m, v5)
+		t1 := m.Xmalloc(v5)
 		v2 = t1
 		if v2 == 0 {
 			goto l0
@@ -495,20 +495,8 @@ l0:
 l1:
 	panic("wasm2go: unreachable")
 }
-func (m *Module) Xfree(v0 int32) {
-	_free(m, v0)
-}
-func (m *Module) Xmalloc(v0 int32) int32 {
-	return _malloc(m, v0)
-}
-func (m *Module) Xmemalign(v0, v1 int32) int32 {
-	return _memalign(m, v0, v1)
-}
 func (m *Module) Xmemory() Memory {
 	return &m.wasmMemory
-}
-func (m *Module) Xrealloc(v0, v1 int32) int32 {
-	return _realloc(m, v0, v1)
 }
 
 // Compiler error if endianess is unknown.

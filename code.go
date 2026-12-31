@@ -421,6 +421,13 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 					Type: typ.toAST("")}
 			}
 
+			if blk.unreachable {
+				if opcode == 0x12 || opcode == 0x13 {
+					warnReturnCall()
+				}
+				continue
+			}
+
 			args := make([]ast.Expr, len(typ.params))
 			for i := len(args) - 1; i >= 0; i-- {
 				args[i] = fn.pop()
@@ -1131,7 +1138,9 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 				return err
 			}
 			// Push to materialize the reference.
-			fn.push(convert(t.functions[index].refExpr(), "any"))
+			if !blk.unreachable {
+				fn.push(convert(t.functions[index].refExpr(), "any"))
+			}
 
 		case 0xfb: // GC
 			code, err := readLEB128(t.in)

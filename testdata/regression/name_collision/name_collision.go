@@ -49,11 +49,8 @@ func fn5(m *Module) int32 {
 	t0 := _a_b_p4kuod(m)
 	return t0 + int32(4)
 }
-func fn6(m *Module) int32 {
+func (m *Module) Xtest() int32 {
 	t0 := fn5(m)
 	t1 := int32(len(m.t0))
 	return t0 + t1
-}
-func (m *Module) Xtest() int32 {
-	return fn6(m)
 }

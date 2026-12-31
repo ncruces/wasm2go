@@ -43,7 +43,7 @@ func (m *wasmMemory) Slice() *[]byte {
 func (m *wasmMemory) Grow(delta, max int64) int64 {
 	return memory_grow(&m.memory, delta, min(max, maxMem))
 }
-func _malloc(m *Module, v0 int32) int32 {
+func (m *Module) Xmalloc(v0 int32) int32 {
 	var v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11 int32
 	mem := m.memory
 	{
@@ -1602,7 +1602,7 @@ func _init_top(m *Module, v0, v1 int32) {
 	store32(mem, uint64(65560), uint32(v3))
 	store32(mem, uint64(uint32(v0+v1))+4, uint32(56))
 }
-func _free(m *Module, v0 int32) {
+func (m *Module) Xfree(v0 int32) {
 	var v1, v2, v3, v4, v5, v6, v7, v8, v9, v10 int32
 	mem := m.memory
 	{
@@ -2138,10 +2138,10 @@ func _free(m *Module, v0 int32) {
 l1:
 	panic("wasm2go: unreachable")
 }
-func _realloc(m *Module, v0, v1 int32) int32 {
+func (m *Module) Xrealloc(v0, v1 int32) int32 {
 	var v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13 int32
 	if v0 == 0 {
-		t0 := _malloc(m, v1)
+		t0 := m.Xmalloc(v1)
 		return t0
 	}
 	mem := m.memory
@@ -2442,7 +2442,7 @@ func _realloc(m *Module, v0, v1 int32) int32 {
 		if v2 != 0 {
 			return v2 + int32(8)
 		}
-		t37 := _malloc(m, v1)
+		t37 := m.Xmalloc(v1)
 		mem = m.memory
 		v2 = t37
 		if v2 == 0 {
@@ -2464,7 +2464,7 @@ func _realloc(m *Module, v0, v1 int32) int32 {
 		if v1 != 0 {
 			memory_copy(mem, uint32(v2), uint32(v0), uint32(v1))
 		}
-		_free(m, v0)
+		m.Xfree(v0)
 		v13 = v2
 	}
 l0:
@@ -2972,10 +2972,10 @@ func _dispose_chunk(m *Module, v0, v1 int32) {
 l2:
 	panic("wasm2go: unreachable")
 }
-func _memalign(m *Module, v0, v1 int32) int32 {
+func (m *Module) Xmemalign(v0, v1 int32) int32 {
 	var v2, v3, v4, v5, v6 int32
 	if uint32(v0) <= uint32(16) {
-		t0 := _malloc(m, v1)
+		t0 := m.Xmalloc(v1)
 		return t0
 	}
 	v3 = v1
@@ -3000,7 +3000,7 @@ func _memalign(m *Module, v0, v1 int32) int32 {
 			p1 = int32(16)
 		}
 		v3 = p1
-		t2 := _malloc(m, v3+v0+int32(12))
+		t2 := m.Xmalloc(v3 + v0 + int32(12))
 		mem = m.memory
 		v2 = t2
 		if v2 == 0 {
@@ -3087,20 +3087,8 @@ func _sbrk(m *Module, v0 int32) int32 {
 	}
 	panic("wasm2go: unreachable")
 }
-func (m *Module) Xfree(v0 int32) {
-	_free(m, v0)
-}
-func (m *Module) Xmalloc(v0 int32) int32 {
-	return _malloc(m, v0)
-}
-func (m *Module) Xmemalign(v0, v1 int32) int32 {
-	return _memalign(m, v0, v1)
-}
 func (m *Module) Xmemory() Memory {
 	return &m.wasmMemory
-}
-func (m *Module) Xrealloc(v0, v1 int32) int32 {
-	return _realloc(m, v0, v1)
 }
 
 // Compiler error if endianess is unknown.

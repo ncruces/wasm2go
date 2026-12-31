@@ -48,7 +48,7 @@ func fn0(m *Module, v0 int32) {
 func fn1(m *Module) int32 {
 	return m._env.Xrand_i32()
 }
-func fn2(m *Module, v0, v1 int32) int32 {
+func (m *Module) Xadd_all(v0, v1 int32) int32 {
 	var v2, v3, v4 int32
 	v2 = int32(0)
 	mem := *m.memory
@@ -64,7 +64,7 @@ l1:
 		goto l1
 	}
 }
-func fn3(m *Module) int32 {
+func (m *Module) Xrand_multiple_of_10() int32 {
 	var v0 int32
 l0:
 	{
@@ -77,7 +77,7 @@ l0:
 	}
 	return v0
 }
-func fn4(v0, v1 int32) int32 {
+func (m *Module) Xfirst_power_over_limit(v0, v1 int32) int32 {
 	var v2 int32
 	v2 = int32(1)
 l1:
@@ -86,15 +86,6 @@ l1:
 	}
 	v2 = v2 * v0
 	goto l1
-}
-func (m *Module) Xadd_all(v0, v1 int32) int32 {
-	return fn2(m, v0, v1)
-}
-func (m *Module) Xfirst_power_over_limit(v0, v1 int32) int32 {
-	return fn4(v0, v1)
-}
-func (m *Module) Xrand_multiple_of_10() int32 {
-	return fn3(m)
 }
 
 //go:nosplit

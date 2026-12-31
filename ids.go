@@ -23,6 +23,7 @@ import (
 // Module members may have:
 //	- tables (t+number or _-prefixed)
 //	- globals (g+number or _-prefixed)
+//	- address-taken functions (fn+number or _-prefixed)
 //	- exports (X-prefixed)
 //	- elements
 //	- memory

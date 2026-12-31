@@ -609,6 +609,11 @@ func (t *translator) createExportMethods() []ast.Decl {
 		switch exp.kind {
 		case externFunction:
 			fn := &t.functions[exp.index]
+			if !fn.provided && fn.decl.Recv == nil && (fn.hasMod || len(fn.calls) == 0 && fn.ref == nil) {
+				fn.decl.Name.Name = name
+				fn.makeMethod()
+				continue
+			}
 			decl.Type = fn.typ.toAST("v")
 			args := make([]ast.Expr, len(fn.typ.params))
 			for i := range fn.typ.params {
@@ -619,6 +624,9 @@ func (t *translator) createExportMethods() []ast.Decl {
 				decl.Body.List = []ast.Stmt{&ast.ExprStmt{X: call}}
 			} else {
 				decl.Body.List = []ast.Stmt{&ast.ReturnStmt{Results: []ast.Expr{call}}}
+			}
+			if fn.provided && fn.hasMod && fn.ref != nil {
+				fn.ref.X = modSel(decl.Name)
 			}
 		case externTable:
 			tab := t.tables[exp.index]

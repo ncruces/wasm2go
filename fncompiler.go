@@ -797,6 +797,9 @@ func convert(expr ast.Expr, types ...string) ast.Expr {
 
 // Constructs a direct call expression to fn with the given Wasm arguments.
 func (fn *funcCompiler) callExpr(args ...ast.Expr) *ast.CallExpr {
+	if fn.decl.Recv != nil {
+		return &ast.CallExpr{Fun: modSel(fn.decl.Name), Args: args}
+	}
 	if fn.hasMod {
 		args = append([]ast.Expr{newID("m")}, args...)
 	}
@@ -813,28 +816,52 @@ func (fn *funcCompiler) refExpr() ast.Expr {
 		return fn.decl.Name
 	}
 	if fn.ref == nil {
-		args := make([]ast.Expr, len(fn.typ.params))
-		for i := range fn.typ.params {
-			args[i] = argVar(i)
-		}
-		call := &ast.CallExpr{
-			Fun:  fn.decl.Name,
-			Args: append([]ast.Expr{newID("m")}, args...),
-		}
-		var stmt ast.Stmt
-		if len(fn.typ.results) == 0 {
-			stmt = &ast.ExprStmt{X: call}
+		if !fn.provided {
+			fn.ref = &ast.ParenExpr{X: modSel(fn.decl.Name)}
 		} else {
-			stmt = &ast.ReturnStmt{Results: []ast.Expr{call}}
-		}
-		fn.ref = &ast.ParenExpr{
-			X: &ast.FuncLit{
-				Type: fn.typ.toAST("a"),
-				Body: &ast.BlockStmt{List: []ast.Stmt{stmt}},
-			},
+			args := make([]ast.Expr, len(fn.typ.params))
+			for i := range fn.typ.params {
+				args[i] = argVar(i)
+			}
+			call := &ast.CallExpr{
+				Fun:  fn.decl.Name,
+				Args: append([]ast.Expr{newID("m")}, args...),
+			}
+			var stmt ast.Stmt
+			if len(fn.typ.results) == 0 {
+				stmt = &ast.ExprStmt{X: call}
+			} else {
+				stmt = &ast.ReturnStmt{Results: []ast.Expr{call}}
+			}
+			fn.ref = &ast.ParenExpr{
+				X: &ast.FuncLit{
+					Type: fn.typ.toAST("a"),
+					Body: &ast.BlockStmt{List: []ast.Stmt{stmt}},
+				},
+			}
 		}
 	}
 	return fn.ref
+}
+
+// Promotes fn from a package-level function to a method on *Module.
+// Callers must ensure that if !fn.hasMod, fn has no internal calls or refs.
+func (fn *funcCompiler) makeMethod() {
+	if fn.decl.Recv != nil {
+		return
+	}
+	fn.decl.Recv = modRecvList
+	if fn.hasMod {
+		fn.decl.Type.Params.List = fn.decl.Type.Params.List[1:]
+		sel := modSel(fn.decl.Name)
+		for _, call := range fn.calls {
+			call.Fun = sel
+			call.Args = call.Args[1:]
+		}
+		if fn.ref != nil {
+			fn.ref.X = sel
+		}
+	}
 }
 
 func islit(expr ast.Expr, typ string) (int64, bool) {

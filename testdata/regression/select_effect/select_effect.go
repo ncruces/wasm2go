@@ -16,7 +16,7 @@ func fn0(m *Module) int32 {
 	m.g0 = t0 + int32(1)
 	return int32(100)
 }
-func fn1(m *Module, v0 int32) int32 {
+func (m *Module) Xtest(v0 int32) int32 {
 	t0 := fn0(m)
 	p1 := int32(5)
 	if v0 != 0 {
@@ -24,13 +24,7 @@ func fn1(m *Module, v0 int32) int32 {
 	}
 	return p1
 }
-func fn2(m *Module) int32 {
+func (m *Module) Xcounter() int32 {
 	t0 := m.g0
 	return t0
-}
-func (m *Module) Xcounter() int32 {
-	return fn2(m)
-}
-func (m *Module) Xtest(v0 int32) int32 {
-	return fn1(m, v0)
 }

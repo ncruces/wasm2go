@@ -197,8 +197,6 @@ func translate(r io.Reader, w io.Writer) error {
 		}
 	}
 
-	t.out.Decls = append(t.out.Decls, t.createExportMethods()...)
-
 	// Whole-file optimization passes.
 	if !*noopt {
 		passes.UnwrapLiterals(&t.out, *nanbox)
@@ -217,6 +215,17 @@ func translate(r io.Reader, w io.Writer) error {
 					modified = true
 				}
 			}
+		}
+	}
+
+	t.out.Decls = append(t.out.Decls, t.createExportMethods()...)
+
+	// Promote remaining stateful address-taken functions to methods,
+	// so table/ref.func entries use method values rather than closures.
+	for i := range t.functions {
+		fn := &t.functions[i]
+		if !fn.provided && fn.hasMod && fn.ref != nil {
+			fn.makeMethod()
 		}
 	}
 

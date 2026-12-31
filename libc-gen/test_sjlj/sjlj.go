@@ -21,9 +21,7 @@ func New() *Module {
 	m := new(Module)
 	m.t0 = make([]any, 2)
 	m.memory = make([]byte, minMem<<16)
-	m.elements = [][]any{{func(a0, a1 int32) {
-		_emscripten_longjmp(m, a0, a1)
-	}}}
+	m.elements = [][]any{{m._emscripten_longjmp}}
 	table_init(m.t0, m.elements[0], int32(1), 0, len(m.elements[0]))
 	m.elements[0] = nil
 	m.___stack_pointer = int32(65536)
@@ -53,7 +51,7 @@ func (m *wasmMemory) Slice() *[]byte {
 func (m *wasmMemory) Grow(delta, max int64) int64 {
 	return memory_grow(&m.memory, delta, min(max, maxMem))
 }
-func _test(m *Module) int32 {
+func (m *Module) Xtest() int32 {
 	var v0, v1, v2 int32
 	t0 := m.___stack_pointer
 	v1 = t0 - int32(16)
@@ -87,7 +85,7 @@ l2:
 				p4 = int32(0)
 			}
 			if p4 == 0 {
-				_emscripten_longjmp(m, v0, v2)
+				m._emscripten_longjmp(v0, v2)
 				panic("wasm2go: unreachable")
 			}
 			store32(mem, uint64(65552), uint32(v2))
@@ -100,7 +98,7 @@ l2:
 	m.___stack_pointer = v1 + int32(16)
 	return v0
 }
-func _emscripten_longjmp(m *Module, v0, v1 int32) {
+func (m *Module) _emscripten_longjmp(v0, v1 int32) {
 	mem := m.memory
 	store32(mem, uint64(65544), uint32(v0))
 	p0 := v1
@@ -118,9 +116,6 @@ func (m *Module) X__stack_pointer() *int32 {
 }
 func (m *Module) Xmemory() Memory {
 	return &m.wasmMemory
-}
-func (m *Module) Xtest() int32 {
-	return _test(m)
 }
 
 // Compiler error if endianess is unknown.
