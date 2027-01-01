@@ -10,6 +10,7 @@ import (
 	"go/format"
 	"go/parser"
 	"go/token"
+	"go/types"
 	"io"
 	"maps"
 	"os"
@@ -108,17 +109,11 @@ func translate(r io.Reader, w io.Writer) error {
 		}
 		for _, decl := range f.Decls {
 			if fn, ok := decl.(*ast.FuncDecl); ok {
-				// Provided functions are plain package-level functions,
-				// optionally taking *Module as their first parameter.
+				// Check if fn is a plain function, and if it takes a *Module first.
 				if fn.Recv == nil {
-					t.provided[fn.Name.Name] = false
-					if len(fn.Type.Params.List) > 0 {
-						if star, ok := fn.Type.Params.List[0].Type.(*ast.StarExpr); ok {
-							if id, ok := star.X.(*ast.Ident); ok && id.Name == "Module" {
-								t.provided[fn.Name.Name] = true
-							}
-						}
-					}
+					params := fn.Type.Params.List
+					t.provided[fn.Name.Name] = len(params) > 0 &&
+						types.ExprString(params[0].Type) == "*Module"
 				}
 				// Provided files may call helpers by name.
 				helpers.scan(fn.Body)
@@ -202,16 +197,9 @@ func translate(r io.Reader, w io.Writer) error {
 		passes.UnwrapLiterals(&t.out, *nanbox)
 		for modified := true; modified; {
 			modified = false
-			for i := range t.functions {
-				fn := &t.functions[i]
-				if !fn.provided && fn.hasMod && passes.RemoveModuleParam(fn.decl) {
-					fn.hasMod = false
-					for _, call := range fn.calls {
-						call.Args = call.Args[1:]
-					}
-					if fn.ref != nil {
-						fn.ref.X = fn.decl.Name
-					}
+			for _, fn := range t.functions {
+				if passes.RemoveReceiver(fn.decl) {
+					fn.call.X = fn.decl.Name
 					modified = true
 				}
 			}
@@ -220,12 +208,28 @@ func translate(r io.Reader, w io.Writer) error {
 
 	t.out.Decls = append(t.out.Decls, t.createExportMethods()...)
 
-	// Promote remaining stateful address-taken functions to methods,
-	// so table/ref.func entries use method values rather than closures.
+	// Methods that aren't exported, nor have their address taken,
+	// become functions that take the module as their first parameter.
 	for i := range t.functions {
 		fn := &t.functions[i]
-		if !fn.provided && fn.hasMod && fn.ref != nil {
-			fn.makeMethod()
+		if fn.decl.Recv == nil || ast.IsExported(fn.decl.Name.Name) {
+			continue
+		}
+		if fn.addrTaken {
+			if !fn.provided {
+				continue
+			}
+			// Provided functions can't be methods, wrap them instead.
+			// The call inside the wrapper is fixed below.
+			fn.call.X = fn.wrapper()
+		}
+		if !fn.provided {
+			fn.decl.Type.Params.List = slices.Concat(fn.decl.Recv.List, fn.decl.Type.Params.List)
+		}
+		fn.decl.Recv = nil
+		for _, call := range fn.calls {
+			call.Fun = fn.decl.Name
+			call.Args = append([]ast.Expr{newID("m")}, call.Args...)
 		}
 	}
 
@@ -493,13 +497,18 @@ func (t *translator) readImportSection() error {
 			}
 			typ := t.types[index]
 
-			if mod, ok := t.provided[mangle.Name(name, mangle.Internal)]; ok {
+			if recv, ok := t.provided[mangle.Name(name, mangle.Internal)]; ok {
 				id := mangle.ID(name, mangle.Internal)
 				fn := funcCompiler{
 					typ:      typ,
+					call:     &ast.ParenExpr{X: id},
 					decl:     &ast.FuncDecl{Name: id},
-					hasMod:   mod,
 					provided: true}
+				// If it takes the module, treat it as a method for now.
+				if recv {
+					fn.call = latecall(id)
+					fn.decl.Recv = modRecvList
+				}
 				t.functions = append(t.functions, fn)
 				continue
 			}
@@ -532,11 +541,12 @@ func (t *translator) readImportSection() error {
 
 			id := &ast.Ident{}
 			fn := funcCompiler{
-				typ:    typ,
-				hasMod: true,
+				typ:  typ,
+				call: latecall(id),
 				decl: &ast.FuncDecl{
 					Name: id,
-					Type: typ.toASTWithMod(),
+					Recv: modRecvList,
+					Type: typ.toAST(true),
 					Body: &ast.BlockStmt{List: []ast.Stmt{stmt}}}}
 			t.functions = append(t.functions, fn)
 			t.out.Decls = append(t.out.Decls, fn.decl)
@@ -644,9 +654,10 @@ func (t *translator) readFunctionSection() error {
 		fn.typ = t.types[index]
 		fn.decl = &ast.FuncDecl{
 			Name: &ast.Ident{},
-			Type: fn.typ.toASTWithMod(),
+			Recv: modRecvList,
+			Type: fn.typ.toAST(true),
 		}
-		fn.hasMod = true
+		fn.call = latecall(fn.decl.Name)
 		t.out.Decls = append(t.out.Decls, fn.decl)
 	}
 	return nil
@@ -847,7 +858,7 @@ func (t *translator) readElementSection() error {
 					return err
 				}
 				if !isDeclarative {
-					t.elements[i].init[j] = t.functions[idx].refExpr()
+					t.elements[i].init[j] = t.functions[idx].ref()
 				}
 			}
 		}
@@ -954,7 +965,7 @@ func (t *translator) readConstExpr() (ast.Expr, error) {
 			if err != nil {
 				return nil, err
 			}
-			stack.append(t.functions[index].refExpr())
+			stack.append(t.functions[index].ref())
 
 		case 0x6a, 0x7c: // i32.add, i64.add
 			stack.append(&ast.BinaryExpr{Y: stack.pop(), X: stack.pop(), Op: token.ADD})

@@ -385,8 +385,7 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 				fn.callsFns = true
 			}
 
-			var target *funcCompiler
-			var fun ast.Expr
+			var call *ast.CallExpr
 			var typ funcType
 
 			switch opcode {
@@ -396,8 +395,12 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 					return err
 				}
 
-				target = &t.functions[index]
+				if blk.unreachable {
+					continue // Dead calls don't count.
+				}
+				target := &t.functions[index]
 				typ = target.typ
+				call = target.newcall()
 
 			default: // call_indirect, return_call_indirect
 				typeIdx, err := readLEB128(t.in)
@@ -409,6 +412,9 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 					return err
 				}
 
+				if blk.unreachable {
+					continue // Dead calls don't count.
+				}
 				var tab ast.Expr = modSel(t.tables[tableIdx].id)
 				if t.tables[tableIdx].imported {
 					tab = &ast.StarExpr{X: tab}
@@ -416,16 +422,9 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 
 				idx := fn.pop()
 				typ = t.types[typeIdx]
-				fun = &ast.TypeAssertExpr{
+				call = &ast.CallExpr{Fun: &ast.TypeAssertExpr{
 					X:    &ast.IndexExpr{X: tab, Index: convert(idx, "uint")},
-					Type: typ.toAST("")}
-			}
-
-			if blk.unreachable {
-				if opcode == 0x12 || opcode == 0x13 {
-					warnReturnCall()
-				}
-				continue
+					Type: typ.toAST(false)}}
 			}
 
 			args := make([]ast.Expr, len(typ.params))
@@ -433,12 +432,7 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 				args[i] = fn.pop()
 			}
 
-			var call *ast.CallExpr
-			if target != nil {
-				call = target.callExpr(args...)
-			} else {
-				call = &ast.CallExpr{Fun: fun, Args: args}
-			}
+			call.Args = args
 
 			switch opcode {
 			case 0x12, 0x13: // return_call, return_call_indirect
@@ -1139,7 +1133,7 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 			}
 			// Push to materialize the reference.
 			if !blk.unreachable {
-				fn.push(convert(t.functions[index].refExpr(), "any"))
+				fn.push(convert(t.functions[index].ref(), "any"))
 			}
 
 		case 0xfb: // GC

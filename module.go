@@ -10,11 +10,9 @@ import (
 	"github.com/ncruces/wasm2go/internal/mangle"
 )
 
-var modField = &ast.Field{
+var modRecvList = &ast.FieldList{List: []*ast.Field{{
 	Names: []*ast.Ident{newID("m")},
-	Type:  &ast.StarExpr{X: newID("Module")}}
-
-var modRecvList = &ast.FieldList{List: []*ast.Field{modField}}
+	Type:  &ast.StarExpr{X: newID("Module")}}}}
 
 func (t *translator) createModuleStruct() ast.Decl {
 	var fields []*ast.Field
@@ -346,7 +344,7 @@ func (t *translator) createNewFunc() ast.Decl {
 	// Call start function.
 	if t.start != 0 {
 		body.List = append(body.List, &ast.ExprStmt{
-			X: t.functions[^t.start].callExpr()})
+			X: t.functions[^t.start].newcall()})
 	}
 
 	body.List = append(body.List, &ast.ReturnStmt{Results: []ast.Expr{newID("m")}})
@@ -463,7 +461,7 @@ func (t *translator) createHostInterfaces() []ast.Decl {
 		var typ ast.Expr
 		switch imp.kind {
 		case externFunction:
-			typ = imp.fnType.toAST("v")
+			typ = imp.fnType.toAST(true)
 		case externTable: // *[]any
 			typ = &ast.FuncType{Results: &ast.FieldList{List: []*ast.Field{{Type: &ast.StarExpr{X: &ast.ArrayType{Elt: newID("any")}}}}}}
 		case externGlobal: // *type
@@ -609,25 +607,18 @@ func (t *translator) createExportMethods() []ast.Decl {
 		switch exp.kind {
 		case externFunction:
 			fn := &t.functions[exp.index]
-			if !fn.provided && fn.decl.Recv == nil && (fn.hasMod || len(fn.calls) == 0 && fn.ref == nil) {
+			// The function itself becomes the exported method,
+			// unless its receiver was removed and it is referenced elsewhere.
+			unused := len(fn.calls) == 0 && !fn.addrTaken
+			if !fn.provided && !ast.IsExported(fn.decl.Name.Name) && (fn.decl.Recv != nil || unused) {
 				fn.decl.Name.Name = name
-				fn.makeMethod()
+				fn.decl.Recv = modRecvList
+				fn.call.X = modSel(fn.decl.Name)
 				continue
 			}
-			decl.Type = fn.typ.toAST("v")
-			args := make([]ast.Expr, len(fn.typ.params))
-			for i := range fn.typ.params {
-				args[i] = localVar(i)
-			}
-			call := fn.callExpr(args...)
-			if len(fn.typ.results) == 0 {
-				decl.Body.List = []ast.Stmt{&ast.ExprStmt{X: call}}
-			} else {
-				decl.Body.List = []ast.Stmt{&ast.ReturnStmt{Results: []ast.Expr{call}}}
-			}
-			if fn.provided && fn.hasMod && fn.ref != nil {
-				fn.ref.X = modSel(decl.Name)
-			}
+
+			wrapper := fn.wrapper()
+			decl.Type, decl.Body = wrapper.Type, wrapper.Body
 		case externTable:
 			tab := t.tables[exp.index]
 			decl.Type.Results = &ast.FieldList{List: []*ast.Field{{Type: &ast.StarExpr{X: &ast.ArrayType{Elt: newID("any")}}}}}

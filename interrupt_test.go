@@ -175,8 +175,8 @@ func Test_interrupt_codegen(t *testing.T) {
 			t.Errorf("%s unexpectedly has interrupt check", name)
 		}
 	}
-	if funcs["fn1"].Recv != nil || len(funcs["fn1"].Type.Params.List) != 1 {
-		t.Error("pure helper fn1 kept module parameter")
+	if funcs["fn1"].Recv != nil {
+		t.Error("pure helper fn1 kept receiver")
 	}
 	for _, name := range []string{"Xspin", "Xsum_loop", "Xmem_loop", "Xrecurse", "Xindirect", "Xtail_call", "Xtail_call_indirect"} {
 		if !hasCheck(funcs[name]) {

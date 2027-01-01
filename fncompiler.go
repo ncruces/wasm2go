@@ -13,10 +13,9 @@ import (
 type funcCompiler struct {
 	*translator
 
-	typ  funcType
-	ref  *ast.ParenExpr
-	decl *ast.FuncDecl
-
+	typ   funcType
+	decl  *ast.FuncDecl
+	call  *ast.ParenExpr
 	calls []*ast.CallExpr
 
 	stack  stack[stackEntry]
@@ -30,9 +29,9 @@ type funcCompiler struct {
 	memFirstTop int
 	memLastTop  int
 
-	hasMod   bool
-	provided bool
-	callsFns bool
+	provided  bool
+	callsFns  bool
+	addrTaken bool
 }
 
 type entryKind int
@@ -795,73 +794,39 @@ func convert(expr ast.Expr, types ...string) ast.Expr {
 	return expr
 }
 
-// Constructs a direct call expression to fn with the given Wasm arguments.
-func (fn *funcCompiler) callExpr(args ...ast.Expr) *ast.CallExpr {
-	if fn.decl.Recv != nil {
-		return &ast.CallExpr{Fun: modSel(fn.decl.Name), Args: args}
-	}
-	if fn.hasMod {
-		args = append([]ast.Expr{newID("m")}, args...)
-	}
-	call := &ast.CallExpr{Fun: fn.decl.Name, Args: args}
-	if !fn.provided && fn.hasMod {
-		fn.calls = append(fn.calls, call)
-	}
+// Constructs an expression that you should use to call the module function id
+// while allowing late binding of id, as well as removing the receiver.
+func latecall(id *ast.Ident) *ast.ParenExpr {
+	return &ast.ParenExpr{X: modSel(id)}
+}
+
+// Constructs a reference to fn, taking its address.
+func (fn *funcCompiler) ref() ast.Expr {
+	fn.addrTaken = true
+	return fn.call
+}
+
+// Constructs a call to fn, tracked so that
+// the receiver can later become an argument.
+func (fn *funcCompiler) newcall() *ast.CallExpr {
+	call := &ast.CallExpr{Fun: fn.call}
+	fn.calls = append(fn.calls, call)
 	return call
 }
 
-// Constructs a function value expression (for elements and ref.func).
-func (fn *funcCompiler) refExpr() ast.Expr {
-	if !fn.hasMod {
-		return fn.decl.Name
+// Constructs a function literal that forwards its arguments to fn.
+func (fn *funcCompiler) wrapper() *ast.FuncLit {
+	call := fn.newcall()
+	for i := range fn.typ.params {
+		call.Args = append(call.Args, localVar(i))
 	}
-	if fn.ref == nil {
-		if !fn.provided {
-			fn.ref = &ast.ParenExpr{X: modSel(fn.decl.Name)}
-		} else {
-			args := make([]ast.Expr, len(fn.typ.params))
-			for i := range fn.typ.params {
-				args[i] = argVar(i)
-			}
-			call := &ast.CallExpr{
-				Fun:  fn.decl.Name,
-				Args: append([]ast.Expr{newID("m")}, args...),
-			}
-			var stmt ast.Stmt
-			if len(fn.typ.results) == 0 {
-				stmt = &ast.ExprStmt{X: call}
-			} else {
-				stmt = &ast.ReturnStmt{Results: []ast.Expr{call}}
-			}
-			fn.ref = &ast.ParenExpr{
-				X: &ast.FuncLit{
-					Type: fn.typ.toAST("a"),
-					Body: &ast.BlockStmt{List: []ast.Stmt{stmt}},
-				},
-			}
-		}
+	var stmt ast.Stmt = &ast.ExprStmt{X: call}
+	if len(fn.typ.results) > 0 {
+		stmt = &ast.ReturnStmt{Results: []ast.Expr{call}}
 	}
-	return fn.ref
-}
-
-// Promotes fn from a package-level function to a method on *Module.
-// Callers must ensure that if !fn.hasMod, fn has no internal calls or refs.
-func (fn *funcCompiler) makeMethod() {
-	if fn.decl.Recv != nil {
-		return
-	}
-	fn.decl.Recv = modRecvList
-	if fn.hasMod {
-		fn.decl.Type.Params.List = fn.decl.Type.Params.List[1:]
-		sel := modSel(fn.decl.Name)
-		for _, call := range fn.calls {
-			call.Fun = sel
-			call.Args = call.Args[1:]
-		}
-		if fn.ref != nil {
-			fn.ref.X = sel
-		}
-	}
+	return &ast.FuncLit{
+		Type: fn.typ.toAST(true),
+		Body: &ast.BlockStmt{List: []ast.Stmt{stmt}}}
 }
 
 func islit(expr ast.Expr, typ string) (int64, bool) {

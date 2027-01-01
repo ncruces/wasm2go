@@ -150,7 +150,7 @@ func main() {
 	}
 
 	usedImports := make(set[string])
-	needsMod := make(set[*ast.FuncDecl])
+	needMod := make(set[*ast.FuncDecl])
 
 	// Execute the rewriting permutations
 	for _, fd := range keep {
@@ -189,7 +189,7 @@ func main() {
 				if id, ok := x.Fun.(*ast.Ident); ok && available[id.Name] != nil {
 					callee := available[id.Name]
 					x.Fun = callee.Name
-					if needsMod.has(callee) {
+					if needMod.has(callee) {
 						x.Args = append([]ast.Expr{ast.NewIdent("m")}, x.Args...)
 						mod = true
 					}
@@ -222,11 +222,11 @@ func main() {
 		})
 
 		if mod {
-			needsMod.add(fd)
 			fd.Type.Params.List = append([]*ast.Field{{
 				Names: []*ast.Ident{ast.NewIdent("m")},
 				Type:  &ast.StarExpr{X: ast.NewIdent("Module")},
 			}}, fd.Type.Params.List...)
+			needMod.add(fd)
 		}
 	}
 

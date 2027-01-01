@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"go/ast"
-	"strconv"
 )
 
 type wasmType byte
@@ -65,29 +64,22 @@ func (t funcType) check() error {
 	return nil
 }
 
-func (t funcType) toAST(prefix string) *ast.FuncType {
+func (t funcType) toAST(names bool) *ast.FuncType {
 	return &ast.FuncType{
-		Params:  paramsToAST(t.params, prefix),
+		Params:  paramsToAST(t.params, names),
 		Results: resultsToAST(t.results),
 	}
 }
 
-func (t funcType) toASTWithMod() *ast.FuncType {
-	ft := t.toAST("v")
-	ft.Params.List = append([]*ast.Field{modField}, ft.Params.List...)
-	return ft
-}
-
-func paramsToAST(types, prefix string) *ast.FieldList {
-	if prefix != "" && len(types) > 0 {
+func paramsToAST(types string, names bool) *ast.FieldList {
+	if names && len(types) > 0 {
 		var list stack[*ast.Field]
 		for i, t := range []byte(types) {
-			id := newID(prefix + strconv.Itoa(i))
 			if i > 0 && t == types[i-1] {
-				(*list.top()).Names = append((*list.top()).Names, id)
+				(*list.top()).Names = append((*list.top()).Names, localVar(i))
 			} else {
 				list.append(&ast.Field{
-					Names: []*ast.Ident{id},
+					Names: []*ast.Ident{localVar(i)},
 					Type:  wasmType(t).ident()})
 			}
 		}
