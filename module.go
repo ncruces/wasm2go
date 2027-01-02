@@ -344,7 +344,7 @@ func (t *translator) createNewFunc() ast.Decl {
 	// Call start function.
 	if t.start != 0 {
 		body.List = append(body.List, &ast.ExprStmt{
-			X: &ast.CallExpr{Fun: t.functions[^t.start].call}})
+			X: t.functions[^t.start].newcall()})
 	}
 
 	body.List = append(body.List, &ast.ReturnStmt{Results: []ast.Expr{newID("m")}})
@@ -606,21 +606,19 @@ func (t *translator) createExportMethods() []ast.Decl {
 
 		switch exp.kind {
 		case externFunction:
-			fn := t.functions[exp.index]
-			if name == fn.decl.Name.Name {
+			fn := &t.functions[exp.index]
+			// The function itself becomes the exported method,
+			// unless its receiver was removed and it is referenced elsewhere.
+			unused := len(fn.calls) == 0 && !fn.addrTaken
+			if !fn.provided && !ast.IsExported(fn.decl.Name.Name) && (fn.decl.Recv != nil || unused) {
+				fn.decl.Name.Name = name
+				fn.decl.Recv = modRecvList
+				fn.call.X = modSel(fn.decl.Name)
 				continue
 			}
 
-			decl.Type = fn.typ.toAST(true)
-			call := &ast.CallExpr{Fun: fn.call}
-			for i := range fn.typ.params {
-				call.Args = append(call.Args, localVar(i))
-			}
-			if len(fn.typ.results) == 0 {
-				decl.Body.List = []ast.Stmt{&ast.ExprStmt{X: call}}
-			} else {
-				decl.Body.List = []ast.Stmt{&ast.ReturnStmt{Results: []ast.Expr{call}}}
-			}
+			wrapper := fn.wrapper()
+			decl.Type, decl.Body = wrapper.Type, wrapper.Body
 		case externTable:
 			tab := t.tables[exp.index]
 			decl.Type.Results = &ast.FieldList{List: []*ast.Field{{Type: &ast.StarExpr{X: &ast.ArrayType{Elt: newID("any")}}}}}

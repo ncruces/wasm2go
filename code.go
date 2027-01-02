@@ -385,7 +385,7 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 				fn.callsFns = true
 			}
 
-			var fun ast.Expr
+			var call *ast.CallExpr
 			var typ funcType
 
 			switch opcode {
@@ -395,9 +395,12 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 					return err
 				}
 
+				if blk.unreachable {
+					continue // Dead calls don't count.
+				}
 				target := &t.functions[index]
-				fun = target.call
 				typ = target.typ
+				call = target.newcall()
 
 			default: // call_indirect, return_call_indirect
 				typeIdx, err := readLEB128(t.in)
@@ -409,6 +412,9 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 					return err
 				}
 
+				if blk.unreachable {
+					continue // Dead calls don't count.
+				}
 				var tab ast.Expr = modSel(t.tables[tableIdx].id)
 				if t.tables[tableIdx].imported {
 					tab = &ast.StarExpr{X: tab}
@@ -416,9 +422,9 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 
 				idx := fn.pop()
 				typ = t.types[typeIdx]
-				fun = &ast.TypeAssertExpr{
+				call = &ast.CallExpr{Fun: &ast.TypeAssertExpr{
 					X:    &ast.IndexExpr{X: tab, Index: convert(idx, "uint")},
-					Type: typ.toAST(false)}
+					Type: typ.toAST(false)}}
 			}
 
 			args := make([]ast.Expr, len(typ.params))
@@ -426,7 +432,7 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 				args[i] = fn.pop()
 			}
 
-			call := &ast.CallExpr{Fun: fun, Args: args}
+			call.Args = args
 
 			switch opcode {
 			case 0x12, 0x13: // return_call, return_call_indirect
@@ -1126,7 +1132,9 @@ func (t *translator) readCodeForFunction(fn *funcCompiler) error {
 				return err
 			}
 			// Push to materialize the reference.
-			fn.push(convert(t.functions[index].call, "any"))
+			if !blk.unreachable {
+				fn.push(convert(t.functions[index].ref(), "any"))
+			}
 
 		case 0xfb: // GC
 			code, err := readLEB128(t.in)

@@ -10,6 +10,7 @@ import (
 	"go/format"
 	"go/parser"
 	"go/token"
+	"go/types"
 	"io"
 	"maps"
 	"os"
@@ -108,13 +109,11 @@ func translate(r io.Reader, w io.Writer) error {
 		}
 		for _, decl := range f.Decls {
 			if fn, ok := decl.(*ast.FuncDecl); ok {
-				// Check if fn is a plain function, or if the receiver type is *Module.
+				// Check if fn is a plain function, and if it takes a *Module first.
 				if fn.Recv == nil {
-					t.provided[fn.Name.Name] = false
-				} else if star, ok := fn.Recv.List[0].Type.(*ast.StarExpr); ok {
-					if id, ok := star.X.(*ast.Ident); ok && id.Name == "Module" {
-						t.provided[fn.Name.Name] = true
-					}
+					params := fn.Type.Params.List
+					t.provided[fn.Name.Name] = len(params) > 0 &&
+						types.ExprString(params[0].Type) == "*Module"
 				}
 				// Provided files may call helpers by name.
 				helpers.scan(fn.Body)
@@ -193,8 +192,6 @@ func translate(r io.Reader, w io.Writer) error {
 		}
 	}
 
-	t.out.Decls = append(t.out.Decls, t.createExportMethods()...)
-
 	// Whole-file optimization passes.
 	if !*noopt {
 		passes.UnwrapLiterals(&t.out, *nanbox)
@@ -202,10 +199,37 @@ func translate(r io.Reader, w io.Writer) error {
 			modified = false
 			for _, fn := range t.functions {
 				if passes.RemoveReceiver(fn.decl) {
-					fn.call.(*ast.ParenExpr).X = fn.decl.Name
+					fn.call.X = fn.decl.Name
 					modified = true
 				}
 			}
+		}
+	}
+
+	t.out.Decls = append(t.out.Decls, t.createExportMethods()...)
+
+	// Methods that aren't exported, nor have their address taken,
+	// become functions that take the module as their first parameter.
+	for i := range t.functions {
+		fn := &t.functions[i]
+		if fn.decl.Recv == nil || ast.IsExported(fn.decl.Name.Name) {
+			continue
+		}
+		if fn.addrTaken {
+			if !fn.provided {
+				continue
+			}
+			// Provided functions can't be methods, wrap them instead.
+			// The call inside the wrapper is fixed below.
+			fn.call.X = fn.wrapper()
+		}
+		if !fn.provided {
+			fn.decl.Type.Params.List = slices.Concat(fn.decl.Recv.List, fn.decl.Type.Params.List)
+		}
+		fn.decl.Recv = nil
+		for _, call := range fn.calls {
+			call.Fun = fn.decl.Name
+			call.Args = append([]ast.Expr{newID("m")}, call.Args...)
 		}
 	}
 
@@ -475,15 +499,16 @@ func (t *translator) readImportSection() error {
 
 			if recv, ok := t.provided[mangle.Name(name, mangle.Internal)]; ok {
 				id := mangle.ID(name, mangle.Internal)
-				var call ast.Expr = id
-				if recv {
-					call = modSel(id)
-				}
 				fn := funcCompiler{
 					typ:      typ,
-					call:     call,
+					call:     &ast.ParenExpr{X: id},
 					decl:     &ast.FuncDecl{Name: id},
 					provided: true}
+				// If it takes the module, treat it as a method for now.
+				if recv {
+					fn.call = latecall(id)
+					fn.decl.Recv = modRecvList
+				}
 				t.functions = append(t.functions, fn)
 				continue
 			}
@@ -833,7 +858,7 @@ func (t *translator) readElementSection() error {
 					return err
 				}
 				if !isDeclarative {
-					t.elements[i].init[j] = t.functions[idx].call
+					t.elements[i].init[j] = t.functions[idx].ref()
 				}
 			}
 		}
@@ -874,14 +899,6 @@ func (t *translator) readExportSection() error {
 		t.exports[name] = export{
 			kind:  externKind(kind),
 			index: int(index),
-		}
-
-		switch externKind(kind) {
-		case externFunction:
-			if !t.functions[index].provided {
-				decl := t.functions[index].decl
-				decl.Name.Name = mangle.Name(name, mangle.Exported)
-			}
 		}
 	}
 	return nil
@@ -948,7 +965,7 @@ func (t *translator) readConstExpr() (ast.Expr, error) {
 			if err != nil {
 				return nil, err
 			}
-			stack.append(t.functions[index].call)
+			stack.append(t.functions[index].ref())
 
 		case 0x6a, 0x7c: // i32.add, i64.add
 			stack.append(&ast.BinaryExpr{Y: stack.pop(), X: stack.pop(), Op: token.ADD})

@@ -22,7 +22,7 @@ such as a novel `qsort` implementation, STB's `sprintf`,
 or Doug Lea's `malloc`.
 
 2. **Go host functions**:
-a code generator that emits testable Go methods
+a code generator that emits testable Go functions
 to back C functions best implemented in Go.
 
 ## Usage

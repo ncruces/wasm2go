@@ -13,9 +13,10 @@ import (
 type funcCompiler struct {
 	*translator
 
-	typ  funcType
-	call ast.Expr
-	decl *ast.FuncDecl
+	typ   funcType
+	decl  *ast.FuncDecl
+	call  *ast.ParenExpr
+	calls []*ast.CallExpr
 
 	stack  stack[stackEntry]
 	blocks stack[funcBlock]
@@ -28,8 +29,9 @@ type funcCompiler struct {
 	memFirstTop int
 	memLastTop  int
 
-	provided bool
-	callsFns bool
+	provided  bool
+	callsFns  bool
+	addrTaken bool
 }
 
 type entryKind int
@@ -794,8 +796,37 @@ func convert(expr ast.Expr, types ...string) ast.Expr {
 
 // Constructs an expression that you should use to call the module function id
 // while allowing late binding of id, as well as removing the receiver.
-func latecall(id *ast.Ident) ast.Expr {
+func latecall(id *ast.Ident) *ast.ParenExpr {
 	return &ast.ParenExpr{X: modSel(id)}
+}
+
+// Constructs a reference to fn, taking its address.
+func (fn *funcCompiler) ref() ast.Expr {
+	fn.addrTaken = true
+	return fn.call
+}
+
+// Constructs a call to fn, tracked so that
+// the receiver can later become an argument.
+func (fn *funcCompiler) newcall() *ast.CallExpr {
+	call := &ast.CallExpr{Fun: fn.call}
+	fn.calls = append(fn.calls, call)
+	return call
+}
+
+// Constructs a function literal that forwards its arguments to fn.
+func (fn *funcCompiler) wrapper() *ast.FuncLit {
+	call := fn.newcall()
+	for i := range fn.typ.params {
+		call.Args = append(call.Args, localVar(i))
+	}
+	var stmt ast.Stmt = &ast.ExprStmt{X: call}
+	if len(fn.typ.results) > 0 {
+		stmt = &ast.ReturnStmt{Results: []ast.Expr{call}}
+	}
+	return &ast.FuncLit{
+		Type: fn.typ.toAST(true),
+		Body: &ast.BlockStmt{List: []ast.Stmt{stmt}}}
 }
 
 func islit(expr ast.Expr, typ string) (int64, bool) {

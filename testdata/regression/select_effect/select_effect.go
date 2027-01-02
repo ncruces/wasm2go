@@ -11,13 +11,13 @@ func New() *Module {
 	m.g0 = int32(0)
 	return m
 }
-func (m *Module) fn0() int32 {
+func fn0(m *Module) int32 {
 	t0 := m.g0
 	m.g0 = t0 + int32(1)
 	return int32(100)
 }
 func (m *Module) Xtest(v0 int32) int32 {
-	t0 := m.fn0()
+	t0 := fn0(m)
 	p1 := int32(5)
 	if v0 != 0 {
 		p1 = t0

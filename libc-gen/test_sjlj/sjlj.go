@@ -62,7 +62,7 @@ func (m *Module) Xtest() int32 {
 l2:
 	if v0 == 0 {
 		store32(mem, uint64(65544), uint32(0))
-		m._invoke_vii(int32(1), int32(65536), int32(42))
+		_invoke_vii(m, int32(1), int32(65536), int32(42))
 		mem = m.memory
 		t1 := int32(load32(mem, uint64(65544)))
 		v0 = t1

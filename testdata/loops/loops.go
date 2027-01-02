@@ -42,10 +42,10 @@ type Memory = interface {
 	Grow(delta, max int64) int64
 }
 
-func (m *Module) fn0(v0 int32) {
+func fn0(m *Module, v0 int32) {
 	m._env.Xlog_i32(v0)
 }
-func (m *Module) fn1() int32 {
+func fn1(m *Module) int32 {
 	return m._env.Xrand_i32()
 }
 func (m *Module) Xadd_all(v0, v1 int32) int32 {
@@ -68,7 +68,7 @@ func (m *Module) Xrand_multiple_of_10() int32 {
 	var v0 int32
 l0:
 	{
-		t0 := m.fn1()
+		t0 := fn1(m)
 		v0 = t0
 		t1 := int32(uint32(v0) % uint32(10))
 		if t1 != int32(0) {
